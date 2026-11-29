@@ -23,12 +23,13 @@
        "Running head"). Inside the toolbar so that pages loaded in place
        (page-loader.ts) bring their own. hugo-nav.ts drops the author when
        either half does not fit. data-chapter is the chapter's name for the
-       bottom bar in page mode (reader-mode.ts). */}}
+       bottom bar in page mode (reader-mode.ts); data-author the author's
+       name as it reads in a sentence, for My books (reading-progress.ts). */}}
   {{ if $chapter }}
   {{ $authorPage := site.GetPage (printf "/authors/%s" (index $parts 1)) }}
   {{ $bookPage := site.GetPage (printf "/authors/%s/%s" (index $parts 1) (index $parts 2)) }}
   {{ with $bookPage }}
-  <div class="reader-running-head" data-chapter="{{ $.Page.Title }}">
+  <div class="reader-running-head" data-chapter="{{ $.Page.Title }}"{{ with $authorPage }} data-author="{{ partial "title-case-name.html" .Title }}"{{ end }}>
     <p class="reader-running-head-line">{{ with $authorPage }}<span class="reader-running-author">{{ .Title }}</span><span class="reader-running-sep" aria-hidden="true">·</span>{{ end }}<span class="reader-running-book">{{ .Title }}</span></p>
   </div>
   {{ end }}

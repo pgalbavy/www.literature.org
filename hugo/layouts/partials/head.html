@@ -34,7 +34,7 @@
   {{ if not $description }}{{ $description = site.Params.description }}{{ end }}
   <title>{{ with $heading }}{{ . }} - {{ end }}literature.org{{ if .IsHome }} - {{ site.Params.description }}{{ end }}</title>
   <meta name="description" content="{{ $description }}">
-  {{/* Pages about this browser, such as Saved books, are not for search engines */}}
+  {{/* Pages about this browser, such as My books, are not for search engines */}}
   {{ if .Params.noindex }}<meta name="robots" content="noindex">{{ end }}
   {{ if eq .Kind "404" }}
   {{/* Served for any missing address: never indexed, no address of its own */}}

@@ -13,10 +13,11 @@
 //     taken from there first: their names change when their content does.
 //     Only the newest of each bundle is kept; a saved page that asks for an
 //     older one gets the newest instead.
-//   - A page that was never saved gets the Saved books page, which says
-//     the reader is offline and lists what can be read (offline.ts). So
-//     does the home page, which is not kept: offline, it is the way in to
-//     the saved books, above all in the installed app, which opens there
+//   - A page that was never saved gets the My books page (/saved/), which
+//     says the reader is offline and lists the books being read and those
+//     that can be read (offline.ts, reading-progress.ts). So does the home
+//     page, which is not kept: offline, it is the way in to the saved
+//     books, above all in the installed app, which opens there
 //     (manifest.webmanifest).
 //
 // The cache names are shared with offline.ts.
@@ -128,7 +129,7 @@ async function savedBooksPage() {
 async function networkFirst(event, request) {
     const url = new URL(request.url);
     // Offline, the home page's links lead almost nowhere, so the home address
-    // (where the installed app opens) shows the Saved books page instead.
+    // (where the installed app opens) shows the My books page instead.
     // Its script still sends the reader on to their last reading place.
     const home = isHome(url);
     const saved = home ? await savedBooksPage() : await cachedPage(url);
@@ -154,7 +155,7 @@ async function networkFirst(event, request) {
     catch (error) {
         if (saved)
             return saved;
-        // Not saved: the Saved books page explains (offline.ts). Also for
+        // Not saved: the My books page explains (offline.ts). Also for
         // page-loader.ts, whose fetch() of a page is not a navigation.
         const fallback = await savedBooksPage();
         if (fallback)
@@ -177,7 +178,8 @@ async function networkFirstAsset(request) {
         throw error;
     }
 }
-// The Saved books page and what it needs, so that it can always be shown
+// The My books page and what it needs, so that it can always be shown.
+// Fetched again whenever this worker is updated.
 async function cacheSavedPage() {
     const cache = await caches.open(ASSETS_CACHE);
     const response = await fetch(SAVED_PAGE, { cache: "no-cache" });
@@ -224,7 +226,7 @@ worker.addEventListener("fetch", (event) => {
         event.respondWith(networkFirst(event, request));
     }
 });
-// offline.ts asks for the Saved books page to be refreshed after a save
+// offline.ts asks for the My books page to be refreshed after a save
 worker.addEventListener("message", (event) => {
     if (event.data === "cache-saved-page")
         event.waitUntil(cacheSavedPage().catch(() => undefined));

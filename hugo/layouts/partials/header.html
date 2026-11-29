@@ -35,9 +35,10 @@
       {{/* Bottom of the drawer, tools rather than places: Search and Saved
            books, Share (which reader-settings.js inserts before Contact),
            Contact, then the Reading Settings button it appends */}}
-      {{/* Search and Saved books need scripts (ts/search.ts, ts/offline.ts) */}}
+      {{/* Search and My books need scripts (ts/search.ts, ts/offline.ts,
+           ts/reading-progress.ts) */}}
       <button class="w3-bar-item w3-button reader-search-toggle" type="button" aria-label="Search" title="Search (/)" aria-haspopup="dialog" aria-controls="reader-search">{{ partial "icon.html" (dict "Name" "search" "Class" "md-lit") }}<span class="reader-drawer-label">Search</span></button>
-      <a class="w3-bar-item w3-button reader-drawer-saved" href="/saved/" aria-label="Saved books" title="Saved books"{{ if eq .RelPermalink "/saved/" }} aria-current="page"{{ end }}>{{ partial "icon.html" (dict "Name" "offline_pin" "Class" "md-lit") }}<span class="reader-drawer-label">Saved books</span></a>
+      <a class="w3-bar-item w3-button reader-drawer-saved" href="/saved/" aria-label="My books" title="My books"{{ if eq .RelPermalink "/saved/" }} aria-current="page"{{ end }}>{{ partial "icon.html" (dict "Name" "local_library" "Class" "md-lit") }}<span class="reader-drawer-label">My books</span></a>
       <a class="w3-bar-item w3-button reader-drawer-contact" href="/contact/" aria-label="Contact literature.org" title="Contact literature.org"{{ if eq .RelPermalink "/contact/" }} aria-current="page"{{ end }}>{{ partial "icon.html" (dict "Name" "mail" "Class" "md-lit") }}<span class="reader-drawer-label">Contact</span></a>
     </nav>
 </div>

@@ -1,4 +1,5 @@
-// offline.ts — saving books for offline reading, and the Saved books page.
+// offline.ts — saving books for offline reading, and the list of them on
+// the My books page.
 // Compiled output: hugo/assets/js/offline.js (bundled before page-loader.js)
 //
 // The service worker (sw.ts) serves saved pages when the network does not
@@ -6,7 +7,7 @@
 // page has a "reader-book-tools" box (partials/book-tools.html) describing
 // the book; its chapters are the "reader-chapter-list" below. Saving puts
 // the contents page, the author's page and every chapter into BOOKS_CACHE,
-// and the book's details into LIBRARY_CACHE, which the Saved books page
+// and the book's details into LIBRARY_CACHE, which the My books page
 // (/saved/, content/saved.md) lists. Everything stays in this browser.
 "use strict";
 
@@ -167,7 +168,7 @@ async function cacheAssets(): Promise<void> {
     if (await cache.match(address)) return;
     try { await cache.add(address); } catch (_) { /* the next page view caches it */ }
   }));
-  // The Saved books page, shown offline for pages that were not saved
+  // The My books page (/saved/), shown offline for pages that were not saved
   navigator.serviceWorker?.controller?.postMessage("cache-saved-page");
 }
 
@@ -256,6 +257,43 @@ function toolButton(className: string, icon: string, label: string): HTMLButtonE
   return button;
 }
 
+// Share for a book in the lists on the My books page, as "<title> by
+// <author>" (shareAddress(), reader-settings.ts). Each share is [label,
+// what it says to screen readers, address]. One share (a saved book: its
+// contents page) is a plain Share button; two (a book being read: the book
+// and the reading place) are one group, "Share: Book | Place", so a narrow
+// screen still shows a single share icon with the words that tell them
+// apart. The status after them says when a link was copied instead.
+function shareTools(title: string, author: string, shares: [string, string, string][]): HTMLElement[] {
+  const status = document.createElement("span");
+  status.className = "reader-saved-status";
+  status.setAttribute("role", "status");
+  const share = (button: HTMLButtonElement, description: string, url: string): HTMLButtonElement => {
+    button.title = description;
+    button.setAttribute("aria-label", description);
+    button.addEventListener("click", () => {
+      void shareAddress(url, author ? `${title} by ${author}` : title, status);
+    });
+    return button;
+  };
+  if (shares.length === 1) {
+    const [label, description, url] = shares[0];
+    return [share(toolButton("reader-share-tool", "share", label), description, url), status];
+  }
+  const group = document.createElement("div");
+  group.className = "reader-share-group";
+  group.setAttribute("role", "group");
+  group.setAttribute("aria-label", `Share ${title}`);
+  group.innerHTML = `${iconMarkup("share", "md-lit")}<span class="reader-share-group-label" aria-hidden="true">Share:</span>`;
+  for (const [label, description, url] of shares) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = label;
+    group.append(share(button, description, url));
+  }
+  return [group, status];
+}
+
 function setToolLabel(button: HTMLButtonElement, icon: string, label: string): void {
   button.innerHTML = `${iconMarkup(icon, "md-lit")}<span></span>`;
   button.querySelector("span")!.textContent = label;
@@ -328,7 +366,7 @@ async function setUpBookTools(tools: HTMLElement): Promise<void> {
           status.textContent = `Saving: ${done} of ${plural(total, "page")}…`;
         }, saving.signal);
         await show();
-        status.textContent = `Saved: ${plural(book.chapters.length, "chapter")}, readable offline in this browser. See Saved books in the menu.`;
+        status.textContent = `Saved: ${plural(book.chapters.length, "chapter")}, readable offline in this browser. See My books in the menu.`;
       } catch (error) {
         if ((error as Error).name === "AbortError") {
           status.textContent = "Saving cancelled.";
@@ -348,7 +386,7 @@ async function setUpBookTools(tools: HTMLElement): Promise<void> {
   tools.hidden = false;
 }
 
-// ── The Saved books page ───────────────────────────────────────────────
+// ── The My books page: saved for offline ───────────────────────────────
 
 async function initializeSavedPage(): Promise<void> {
   const page = document.querySelector<HTMLElement>("body > article [data-saved-books]");
@@ -391,12 +429,17 @@ async function initializeSavedPage(): Promise<void> {
     link.className = "reader-saved-title";
     link.href = book.url;
     link.textContent = book.title;
+    link.title = book.title;   // in full, as the line may be cut short
+    const author = document.createElement("span");
+    author.className = "reader-saved-author";
+    author.textContent = book.author;
+    author.title = book.author;   // in full, as the line may be cut short
     const details = document.createElement("span");
     details.className = "reader-saved-details";
-    details.textContent = `${book.author} · ${plural(book.chapters.length, "chapter")} · saved ${formatSavedDate(book.saved)}`;
+    details.textContent = `${plural(book.chapters.length, "chapter")} · saved ${formatSavedDate(book.saved)}`;
     const text = document.createElement("div");
     text.className = "reader-saved-text";
-    text.append(link, details);
+    text.append(link, author, details);
 
     const actions = document.createElement("div");
     actions.className = "reader-saved-actions";
@@ -409,14 +452,15 @@ async function initializeSavedPage(): Promise<void> {
         console.error("Could not make the EPUB.", error);
       } finally { epub.disabled = false; }
     });
-    const remove = toolButton("reader-remove-button", "delete_outline", "Remove");
+    const remove = toolButton("reader-remove-button reader-tool-compact", "delete_outline", "Remove");
     remove.title = `Remove ${book.title} from this browser`;
     remove.setAttribute("aria-label", `Remove ${book.title} from this browser`);
     remove.addEventListener("click", async () => {
       await removeBook(book.url);
       await initializeSavedPage();
     });
-    actions.append(epub, remove);
+    actions.append(epub, ...shareTools(book.title, book.author,
+      [["Share", `Share ${book.title}`, book.canonicalUrl || book.url]]), remove);
     item.append(text, actions);
     items.append(item);
   }

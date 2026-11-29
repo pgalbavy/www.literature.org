@@ -1782,6 +1782,67 @@ html:not(.js) #sidebar-links .w3-bar-item {
 	display: none;
 }
 
+/* ── Reading progress ──────────────────────────────────
+ * On a book's contents page (ts/reading-progress.ts): "Continue reading"
+ * above the chapter list, with the chapter, how far through the book, and
+ * the opening words of the paragraph; and the chapter being read marked in
+ * the list.
+ */
+.reader-continue {
+	display: flex;
+	align-items: flex-start;
+	gap: 0.75rem;
+	margin: 0.75rem 16px 1rem;
+	padding: 0.75rem 1rem;
+	border-left: 4px solid var(--reader-accent);
+	border-radius: 0.25rem;
+	background: rgb(128 128 128 / 10%);
+	color: inherit;
+	text-decoration: none;
+}
+
+.reader-continue:hover,
+.reader-continue:focus-visible {
+	background: rgb(128 128 128 / 18%);
+}
+
+.reader-continue:focus-visible {
+	outline: 2px solid currentColor;
+	outline-offset: 2px;
+}
+
+.reader-continue .icon {
+	flex: none;
+	margin-top: 0.1em;
+	color: var(--reader-accent-text);
+	font-size: 1.5rem;
+}
+
+.reader-continue-text {
+	display: flex;
+	flex-direction: column;
+	gap: 0.15rem;
+	min-width: 0;
+}
+
+.reader-continue-label {
+	color: var(--reader-accent-text);
+	font-weight: 600;
+}
+
+.reader-continue-where {
+	overflow-wrap: anywhere;
+}
+
+/* The chapter being read */
+.reader-chapter-list li.reader-chapter-reading {
+	box-shadow: inset 4px 0 0 var(--reader-accent);
+}
+
+.reader-chapter-list li.reader-chapter-reading > a {
+	font-weight: 600;
+}
+
 /* In a chapter's Info dialog, under the book's details */
 .reader-info-dialog .reader-book-tools {
 	margin: 0.75rem 0 0;
@@ -1807,16 +1868,30 @@ html:not(.js) #sidebar-links .w3-bar-item {
 	background: rgb(128 128 128 / 12%);
 }
 
-/* How to install the site as an app and read offline: below the list */
+/* My books: Continue reading (ts/reading-progress.ts), Saved for offline
+   reading, and how to install the site as an app, each under a heading */
+.reader-mybooks-section,
 .reader-saved-help {
-	margin-top: 2rem;
+	margin-top: 1.5rem;
+}
+
+.reader-saved-help {
 	padding-top: 1rem;
 	border-top: 1px solid rgb(128 128 128 / 30%);
 }
 
+.reader-mybooks-section h2,
 .reader-saved-help h2 {
 	margin: 0 0 0.5rem;
 	font-size: 1.25em;
+}
+
+/* The opening words of the paragraph the reader is at, here and in the
+   Continue reading card on a book's contents page */
+.reader-reading-words {
+	font-size: 0.9em;
+	font-style: italic;
+	opacity: 0.75;
 }
 
 .reader-saved-help li {
@@ -1830,26 +1905,35 @@ html:not(.js) #sidebar-links .w3-bar-item {
 	border-top: 1px solid rgb(128 128 128 / 30%);
 }
 
+/* A book in either list: its details across the full width, its buttons
+   underneath */
 .reader-saved-book {
 	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	justify-content: space-between;
-	gap: 0.5rem 1rem;
+	flex-direction: column;
+	gap: 0.5rem;
 	padding: 0.75rem 0;
+	container: reader-saved-book / inline-size;
 	border-bottom: 1px solid rgb(128 128 128 / 30%);
 }
 
 .reader-saved-text {
 	display: flex;
-	flex: 1 1 16rem;
 	flex-direction: column;
 	min-width: 0;
 }
 
+/* The title, the author and the opening words one line each, cut short
+   with an ellipsis; title and author in full on hover */
+.reader-saved-title,
+.reader-saved-author,
+.reader-reading-words {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
 .reader-saved-title {
 	font-size: 1.1em;
-	overflow-wrap: anywhere;
 }
 
 .reader-saved-details,
@@ -1860,7 +1944,76 @@ html:not(.js) #sidebar-links .w3-bar-item {
 
 .reader-saved-actions {
 	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
 	gap: 0.5rem;
+}
+
+/* Share: Book | Place, one bordered group like the buttons beside it */
+.reader-share-group {
+	display: inline-flex;
+	align-items: stretch;
+	border: 1px solid rgb(128 128 128 / 50%);
+	border-radius: 0.35rem;
+	overflow: hidden;
+	font-size: 1rem;
+}
+
+.reader-share-group > .icon {
+	align-self: center;
+	margin-left: 0.8rem;
+	font-size: 1.2rem;
+}
+
+.reader-share-group-label {
+	align-self: center;
+	margin-left: 0.45rem;
+}
+
+.reader-share-group button {
+	padding: 0.4rem 0.8rem;
+	border: 0;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	cursor: pointer;
+}
+
+.reader-share-group button + button {
+	border-left: 1px solid rgb(128 128 128 / 50%);
+}
+
+.reader-share-group button:hover,
+.reader-share-group button:focus-visible {
+	background: rgb(128 128 128 / 15%);
+}
+
+.reader-share-group button:focus-visible {
+	outline: 2px solid currentColor;
+	outline-offset: -2px;
+}
+
+/* Narrow lists: Chapters and Remove as icons only (their names stay for
+   screen readers and on hover), and the share group without "Share:" */
+@container reader-saved-book (max-width: 26rem) {
+	.reader-tool-compact > span,
+	.reader-share-group-label {
+		display: none;
+	}
+
+	.reader-share-group button:first-of-type {
+		margin-left: 0.2rem;
+	}
+}
+
+/* "Link copied." beside Share */
+.reader-saved-status {
+	font-size: 0.85rem;
+	opacity: 0.75;
+}
+
+.reader-saved-status:empty {
+	display: none;
 }
 
 /* ── Search ────────────────────────────────────────────

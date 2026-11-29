@@ -508,7 +508,7 @@ function initializeShareButton(drawer) {
     const contact = menu.querySelector(".reader-drawer-contact");
     menu.insertBefore(button, contact);
     menu.insertBefore(statusEl, contact);
-    button.addEventListener("click", async () => {
+    button.addEventListener("click", () => {
         const destination = new URL(window.location.href);
         destination.hash = "";
         if (target.chapter) {
@@ -516,29 +516,35 @@ function initializeShareButton(drawer) {
             if (paragraph)
                 destination.hash = paragraph.id;
         }
-        const shareUrl = destination.href;
-        if (typeof navigator.share === "function") {
-            try {
-                await navigator.share({ title: document.title, url: shareUrl });
-            }
-            catch (error) {
-                if (error.name === "AbortError")
-                    return;
-                console.error("Could not share this page.", error);
-                statusEl.textContent = "Could not share this page.";
-            }
-            return;
-        }
+        void shareAddress(destination.href, document.title, statusEl);
+    });
+}
+// Share an address with the device's share sheet where there is one,
+// otherwise copy it. What happened goes in `status`, a role="status" element
+// (read out by screen readers, and shown where the page shows it). Also used
+// by the lists on the My books page (reading-progress.ts, offline.ts).
+async function shareAddress(url, title, status) {
+    if (typeof navigator.share === "function") {
         try {
-            await navigator.clipboard.writeText(shareUrl);
-            statusEl.textContent = "Link copied to clipboard.";
-            setTimeout(() => { statusEl.textContent = ""; }, 2000);
+            await navigator.share({ title, url });
         }
         catch (error) {
-            console.error("Could not copy the link to this page.", error);
-            statusEl.textContent = "Copy: " + shareUrl;
+            if (error.name === "AbortError")
+                return;
+            console.error("Could not share.", error);
+            status.textContent = "Could not share.";
         }
-    });
+        return;
+    }
+    try {
+        await navigator.clipboard.writeText(url);
+        status.textContent = "Link copied.";
+        setTimeout(() => { status.textContent = ""; }, 2000);
+    }
+    catch (error) {
+        console.error("Could not copy the link.", error);
+        status.textContent = `Copy: ${url}`;
+    }
 }
 // ── Public API ─────────────────────────────────────────────────────────
 // Called from the drawer's home link so the home page does not redirect
