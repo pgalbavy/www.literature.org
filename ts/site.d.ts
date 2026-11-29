@@ -23,6 +23,7 @@ interface LiteratureReader {
   getSettings(): ReaderSettings;
   updateSettings(changes: Partial<ReaderSettings>, message?: string): void;
   visibleParagraph(): HTMLParagraphElement | undefined;
+  visibleParagraphs(): HTMLParagraphElement[];
   ensureParagraphIds(): HTMLParagraphElement[];
   openSettings(): void;
 }

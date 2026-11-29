@@ -183,10 +183,28 @@ function readingBounds() {
     const toolbarBottom = Math.max(document.querySelector(".reader-toolbar")?.getBoundingClientRect().bottom ?? 0, document.querySelector(".reader-running-head")?.getBoundingClientRect().bottom ?? 0);
     return { top: Math.max(0, toolbarBottom), bottom: window.innerHeight, left: 0, right: window.innerWidth };
 }
-function visibleParagraph() {
+// The paragraphs with some of their text on screen, in order. They come
+// one after another, so the search stops at the first one after them that
+// is not on screen.
+function visibleParagraphs(firstOnly = false) {
     const area = readingBounds();
-    return ensureParagraphIds().find((paragraph) => [...paragraph.getClientRects()].some((rect) => rect.bottom > area.top && rect.top < area.bottom &&
-        rect.right > area.left && rect.left < area.right));
+    const found = [];
+    for (const paragraph of ensureParagraphIds()) {
+        const onScreen = [...paragraph.getClientRects()].some((rect) => rect.bottom > area.top && rect.top < area.bottom &&
+            rect.right > area.left && rect.left < area.right);
+        if (onScreen) {
+            found.push(paragraph);
+            if (firstOnly)
+                break;
+        }
+        else if (found.length > 0) {
+            break;
+        }
+    }
+    return found;
+}
+function visibleParagraph() {
+    return visibleParagraphs(true)[0];
 }
 function syncControls() {
     if (!dialog)
@@ -558,6 +576,7 @@ window.literatureReader = {
     getSettings: () => ({ ...readerSettings }),
     updateSettings,
     visibleParagraph,
+    visibleParagraphs: () => visibleParagraphs(),
     ensureParagraphIds,
     openSettings,
 };

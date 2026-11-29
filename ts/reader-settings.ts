@@ -197,12 +197,28 @@ function readingBounds(): { top: number; bottom: number; left: number; right: nu
   return { top: Math.max(0, toolbarBottom), bottom: window.innerHeight, left: 0, right: window.innerWidth };
 }
 
-function visibleParagraph(): HTMLParagraphElement | undefined {
+// The paragraphs with some of their text on screen, in order. They come
+// one after another, so the search stops at the first one after them that
+// is not on screen.
+function visibleParagraphs(firstOnly = false): HTMLParagraphElement[] {
   const area = readingBounds();
-  return ensureParagraphIds().find((paragraph) =>
-    [...paragraph.getClientRects()].some((rect) =>
+  const found: HTMLParagraphElement[] = [];
+  for (const paragraph of ensureParagraphIds()) {
+    const onScreen = [...paragraph.getClientRects()].some((rect) =>
       rect.bottom > area.top && rect.top < area.bottom &&
-      rect.right > area.left && rect.left < area.right));
+      rect.right > area.left && rect.left < area.right);
+    if (onScreen) {
+      found.push(paragraph);
+      if (firstOnly) break;
+    } else if (found.length > 0) {
+      break;
+    }
+  }
+  return found;
+}
+
+function visibleParagraph(): HTMLParagraphElement | undefined {
+  return visibleParagraphs(true)[0];
 }
 
 function syncControls(): void {
@@ -563,6 +579,7 @@ window.literatureReader = {
   getSettings: () => ({ ...readerSettings }),
   updateSettings,
   visibleParagraph,
+  visibleParagraphs: () => visibleParagraphs(),
   ensureParagraphIds,
   openSettings,
 };

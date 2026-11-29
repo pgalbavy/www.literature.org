@@ -1,0 +1,8 @@
+{{- /* A short fingerprint of the My books page (content/saved.md), for
+       <html data-saved-version>. offline.ts registers the service worker
+       as /sw.js?v=<this>, so a change to the page installs a fresh worker,
+       which fetches the page again for offline use (sw.ts). Call with
+       partialCached "saved-page-version.html" site. */ -}}
+{{- $version := "" -}}
+{{- with site.GetPage "/saved" -}}{{- $version = substr (md5 .Content) 0 12 -}}{{- end -}}
+{{- return $version -}}

@@ -1,6 +1,6 @@
 ---
 title: "My books"
-description: "The books you are reading, and those saved in this browser for reading offline."
+description: "The books you are reading, your bookmarks, and the books saved in this browser for reading offline."
 sitemap:
   disable: true
 noindex: true
@@ -13,6 +13,12 @@ noindex: true
 <h2 id="reader-reading-title">Continue reading</h2>
 <div class="reader-reading-list" data-reading-list>
 <p class="reader-saved-empty">The books you read appear here, so you can pick up where you left off.</p>
+</div>
+</section>
+<section class="reader-mybooks-section" aria-labelledby="reader-bookmarks-title">
+<h2 id="reader-bookmarks-title">Bookmarks</h2>
+<div class="reader-bookmark-list" data-bookmark-list>
+<p class="reader-saved-empty">Bookmarks you add while reading appear here. To add one, tap the ribbon in the bottom right corner of a chapter, or press B.</p>
 </div>
 </section>
 <section class="reader-mybooks-section" aria-labelledby="reader-saved-title">

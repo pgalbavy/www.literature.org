@@ -49,7 +49,11 @@ function offlineSupported(): boolean {
 
 function registerServiceWorker(): void {
   if (!offlineSupported()) return;
-  navigator.serviceWorker.register("/sw.js").catch(error => {
+  // Versioned by the My books page (partials/saved-page-version.html): when
+  // the page changes, the new address installs a fresh worker, which keeps
+  // a fresh copy of the page for offline use
+  const version = document.documentElement.dataset.savedVersion;
+  navigator.serviceWorker.register(version ? `/sw.js?v=${version}` : "/sw.js").catch(error => {
     console.error("Could not start offline reading.", error);
   });
 }
@@ -232,12 +236,46 @@ async function fetchBookPage(url: string): Promise<string> {
   return response.text();
 }
 
+// "29 Nov 2026, 14:05", in the reader's own time zone
 function formatSavedDate(iso: string): string {
   try {
-    return new Date(iso).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" });
+    return new Date(iso).toLocaleString("en-GB", {
+      day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit",
+    });
   } catch (_) {
     return iso.slice(0, 10);
   }
+}
+
+// The first line of a book in the lists on the My books page: its author
+// and title (a link), both in full in the link's tooltip; when space is
+// short the title is cut short with an ellipsis (literature.css)
+function entryHeading(link: HTMLAnchorElement, author: string): HTMLElement {
+  const heading = document.createElement("div");
+  heading.className = "reader-saved-heading";
+  if (author) {
+    const name = document.createElement("span");
+    name.className = "reader-saved-author";
+    name.textContent = author;
+    // The title link covers the whole entry (literature.css), so its
+    // tooltip carries the author's name in full too
+    link.title = `${author} – ${link.title || link.textContent}`;
+    const dot = document.createElement("span");
+    dot.className = "reader-saved-sep";
+    dot.setAttribute("aria-hidden", "true");
+    dot.textContent = "–";
+    heading.append(name, dot, " ");
+  }
+  heading.append(link);
+  return heading;
+}
+
+// When a book was saved, read or bookmarked: at the end of its buttons
+function entryWhen(text: string): HTMLElement {
+  const when = document.createElement("span");
+  when.className = "reader-saved-when";
+  when.textContent = text;
+  return when;
 }
 
 function plural(count: number, one: string, many = `${one}s`): string {
@@ -430,16 +468,12 @@ async function initializeSavedPage(): Promise<void> {
     link.href = book.url;
     link.textContent = book.title;
     link.title = book.title;   // in full, as the line may be cut short
-    const author = document.createElement("span");
-    author.className = "reader-saved-author";
-    author.textContent = book.author;
-    author.title = book.author;   // in full, as the line may be cut short
     const details = document.createElement("span");
     details.className = "reader-saved-details";
-    details.textContent = `${plural(book.chapters.length, "chapter")} · saved ${formatSavedDate(book.saved)}`;
+    details.textContent = plural(book.chapters.length, "chapter");
     const text = document.createElement("div");
     text.className = "reader-saved-text";
-    text.append(link, author, details);
+    text.append(entryHeading(link, book.author), details);
 
     const actions = document.createElement("div");
     actions.className = "reader-saved-actions";
@@ -460,7 +494,8 @@ async function initializeSavedPage(): Promise<void> {
       await initializeSavedPage();
     });
     actions.append(epub, ...shareTools(book.title, book.author,
-      [["Share", `Share ${book.title}`, book.canonicalUrl || book.url]]), remove);
+      [["Share", `Share ${book.title}`, book.canonicalUrl || book.url]]), remove,
+      entryWhen(`Saved ${formatSavedDate(book.saved)}`));
     item.append(text, actions);
     items.append(item);
   }
