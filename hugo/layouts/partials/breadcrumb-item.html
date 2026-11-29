@@ -1,11 +1,11 @@
 {{- if .Href -}}
 <a class="reader-breadcrumb-item reader-crumb--{{ .Kind }}" href="{{ .Href }}" aria-label="{{ .AriaLabel | default .Label }}" title="{{ .AriaLabel | default .Label }}"{{ if .Current }} aria-current="page"{{ end }}>
-  {{ partial "icon.html" (dict "Name" .Icon "Class" "reader-breadcrumb-icon") }}
+  {{ with .Icon }}{{ partial "icon.html" (dict "Name" . "Class" "reader-breadcrumb-icon") }}{{ end }}
   <span class="reader-breadcrumb-label">{{ .Label }}</span>
 </a>
 {{- else -}}
 <span class="reader-breadcrumb-item reader-crumb--{{ .Kind }}" aria-current="page" aria-label="{{ .Label }}" title="{{ .Label }}">
-  {{ partial "icon.html" (dict "Name" .Icon "Class" "reader-breadcrumb-icon") }}
+  {{ with .Icon }}{{ partial "icon.html" (dict "Name" . "Class" "reader-breadcrumb-icon") }}{{ end }}
   <span class="reader-breadcrumb-label">{{ .Label }}</span>
 </span>
 {{- end -}}

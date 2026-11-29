@@ -1,20 +1,21 @@
 {{ $page := . }}
 {{ $parts := split (trim $page.RelPermalink "/") "/" }}
+{{/* Home and Authors are in the drawer, so the bar names only the page
+     itself. A book's contents page shows its author, the book (a drop-down
+     of the author's works) and its chapters; a chapter shows only the
+     chapter drop-down, with the author and book in the running head
+     (partials/topbar.html). */}}
+{{ $chapter := and (eq $page.Section "authors") (ge (len $parts) 4) }}
 <nav class="reader-breadcrumbs" aria-label="Breadcrumb">
   {{ if eq $page.RelPermalink "/" }}
     {{ partial "breadcrumb-item.html" (dict "Label" "Welcome to literature.org" "Icon" "home" "Kind" "current") }}
-    {{ partial "breadcrumb-item.html" (dict "Label" "Authors" "Icon" "people" "Kind" "home-authors" "Href" "/authors/") }}
   {{ else }}
-    {{ partial "breadcrumb-item.html" (dict "Label" "Home" "Icon" "home" "Kind" "home" "Href" "/") }}
     {{ if and (eq $page.Section "authors") (ge (len $parts) 1) }}
       {{ if eq (len $parts) 1 }}
         {{ partial "breadcrumb-item.html" (dict "Label" "Authors" "Icon" "people" "Kind" "current" "Href" "/authors/" "Current" true) }}
       {{ else }}
-        {{ if gt (len $parts) 2 }}
-          {{ partial "breadcrumb-item.html" (dict "Label" "Authors" "Icon" "people" "Kind" "authors" "Href" "/authors/") }}
-        {{ end }}
         {{ $authorPage := $page.Site.GetPage (printf "/authors/%s" (index $parts 1)) }}
-        {{ if $authorPage }}
+        {{ if and $authorPage (not $chapter) }}
           {{ $authorKind := "author" }}
           {{ $authorHref := $authorPage.RelPermalink }}
           {{ if eq (len $parts) 2 }}{{ $authorKind = "current" }}{{ $authorHref = "/authors/" }}{{ end }}
@@ -33,7 +34,9 @@
                  With only one work it is a plain link to the contents. */}}
             {{ $works := slice }}
             {{ with $authorPage }}{{ $works = .Pages.ByWeight }}{{ end }}
-            {{ if gt (len $works) 1 }}
+            {{ if $chapter }}
+            {{/* the running head names the book */}}
+            {{ else if gt (len $works) 1 }}
             <details class="reader-crumb-menu reader-book-menu reader-crumb--{{ $bookKind }}">
               <summary aria-label="Choose another book by {{ $authorPage.Title }}: {{ $bookPage.Title }}" title="{{ $bookPage.Title }}">
                 {{ partial "icon.html" (dict "Name" "menu_book" "Class" "reader-breadcrumb-icon") }}
@@ -58,7 +61,7 @@
                  direct link to it from the book's contents page */}}
             {{ $only := index $chapters 0 }}
             {{ if ge (len $parts) 4 }}
-            {{ partial "breadcrumb-item.html" (dict "Label" $page.Title "Icon" "format_list_numbered" "Kind" "current") }}
+            {{ partial "breadcrumb-item.html" (dict "Label" $page.Title "Kind" "current") }}
             {{ else }}
             {{ partial "breadcrumb-item.html" (dict "Label" $only.Title "Icon" "format_list_numbered" "Kind" "chapter" "Href" (partial "href.html" $only.RelPermalink)) }}
             {{ end }}
@@ -68,7 +71,9 @@
             {{ if ge (len $parts) 4 }}{{ $chapterLabel = $page.Title }}{{ end }}
             <details class="reader-crumb-menu reader-chapter-menu{{ if ge (len $parts) 4 }} reader-crumb--current{{ end }}">
               <summary aria-label="Choose a chapter: {{ $chapterLabel }}" title="{{ $chapterLabel }}">
-                {{ partial "icon.html" (dict "Name" "format_list_numbered" "Class" "reader-breadcrumb-icon") }}
+                {{/* On a chapter it is alone in the bar: no icon, which would
+                     look like the menu button beside it */}}
+                {{ if not $chapter }}{{ partial "icon.html" (dict "Name" "format_list_numbered" "Class" "reader-breadcrumb-icon") }}{{ end }}
                 <span class="reader-breadcrumb-label">{{ $chapterLabel }}</span>
                 {{ partial "icon.html" (dict "Name" "expand_more" "Class" "reader-crumb-menu-chevron") }}
               </summary>

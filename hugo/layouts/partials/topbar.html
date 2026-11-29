@@ -2,13 +2,15 @@
      name in the breadcrumbs as its title (literature.css, "Titled bar") */}}
 {{ $parts := split (trim .Page.RelPermalink "/") "/" }}
 {{ $chapter := and (eq .Page.Section "authors") (ge (len $parts) 4) }}
-<header class="w3-bar reader-toolbar{{ if not $chapter }} reader-toolbar--titled{{ end }}" style="font-size:24px; white-space: nowrap">
+<header class="w3-bar reader-toolbar{{ if not $chapter }} reader-toolbar--titled{{ end }}" style="font-size:18px; white-space: nowrap">
   <button class="w3-bar-item w3-button reader-menu-toggle" onclick="w3_toggle()" type="button" title="Open navigation menu" aria-label="Open navigation menu" aria-controls="sidebar" aria-expanded="false">{{ partial "icon.html" (dict "Name" "menu" "Class" "md-lit") }}</button>
   {{ partial "breadcrumbs.html" .Page }}
   <div class="reader-toolbar-actions">
-    {{/* Info sits in the drawer only on narrow screens, to leave the
-         breadcrumbs room (see .reader-info-toggle in literature.css) */}}
+    {{/* No Search on chapters, to leave the reader room; the drawer and
+         the / key still open it */}}
+    {{ if not $chapter }}
     <button class="w3-bar-item w3-button reader-nav-button reader-search-toggle" type="button" title="Search (/)" aria-label="Search" aria-haspopup="dialog" aria-controls="reader-search">{{ partial "icon.html" (dict "Name" "search" "Class" "md-lit") }}</button>
+    {{ end }}
     <button class="w3-bar-item w3-button reader-nav-button reader-info-toggle" type="button" title="Information" aria-label="Information" aria-haspopup="dialog" aria-controls="reader-info">{{ partial "icon.html" (dict "Name" "info_outline" "Class" "md-lit") }}</button>
     <button class="w3-bar-item w3-button reader-nav-button reader-fullscreen-toggle" type="button" title="Full screen (F11)" aria-label="Full screen" aria-pressed="false">{{ partial "icon.html" (dict "Name" "fullscreen" "Class" "md-lit") }}</button>
     {{ if .ShowNavigation }}
@@ -16,4 +18,19 @@
     {{ with .Page.PrevInSection }}<a class="w3-bar-item w3-button reader-nav-button reader-chapter-nav" href="{{ partial "href.html" .RelPermalink }}" title="Next Chapter" aria-label="Next Chapter" rel="next">{{ partial "icon.html" (dict "Name" "arrow_forward" "Class" "md-lit") }}</a>{{ else }}<span class="w3-bar-item w3-button w3-disabled reader-nav-button reader-chapter-nav" title="No next chapter" aria-label="No next chapter" aria-disabled="true">{{ partial "icon.html" (dict "Name" "arrow_forward" "Class" "md-lit") }}</span>{{ end }}
     {{ end }}
   </div>
+  {{/* On chapters, the author and book title as a running head at the top
+       of the reading area: information, not links (literature.css,
+       "Running head"). Inside the toolbar so that pages loaded in place
+       (page-loader.ts) bring their own. hugo-nav.ts drops the author when
+       either half does not fit. data-chapter is the chapter's name for the
+       bottom bar in page mode (reader-mode.ts). */}}
+  {{ if $chapter }}
+  {{ $authorPage := site.GetPage (printf "/authors/%s" (index $parts 1)) }}
+  {{ $bookPage := site.GetPage (printf "/authors/%s/%s" (index $parts 1) (index $parts 2)) }}
+  {{ with $bookPage }}
+  <div class="reader-running-head" data-chapter="{{ $.Page.Title }}">
+    <p class="reader-running-head-line">{{ with $authorPage }}<span class="reader-running-author">{{ .Title }}</span><span class="reader-running-sep" aria-hidden="true">·</span>{{ end }}<span class="reader-running-book">{{ .Title }}</span></p>
+  </div>
+  {{ end }}
+  {{ end }}
 </header>

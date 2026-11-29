@@ -14,7 +14,10 @@
 //     Only the newest of each bundle is kept; a saved page that asks for an
 //     older one gets the newest instead.
 //   - A page that was never saved gets the Saved books page, which says
-//     the reader is offline and lists what can be read (offline.ts).
+//     the reader is offline and lists what can be read (offline.ts). So
+//     does the home page, which is not kept: offline, it is the way in to
+//     the saved books, above all in the installed app, which opens there
+//     (manifest.webmanifest).
 //
 // The cache names are shared with offline.ts.
 "use strict";
@@ -116,13 +119,23 @@ async function cachedPage(url) {
 function timeout(ms) {
     return new Promise((_, reject) => setTimeout(() => reject(new Error("timed out")), ms));
 }
+function isHome(url) {
+    return url.pathname === "/" || url.pathname === "/index.html";
+}
+async function savedBooksPage() {
+    return caches.match(SAVED_PAGE, { cacheName: ASSETS_CACHE });
+}
 async function networkFirst(event, request) {
     const url = new URL(request.url);
-    const saved = await cachedPage(url);
+    // Offline, the home page's links lead almost nowhere, so the home address
+    // (where the installed app opens) shows the Saved books page instead.
+    // Its script still sends the reader on to their last reading place.
+    const home = isHome(url);
+    const saved = home ? await savedBooksPage() : await cachedPage(url);
     const network = fetch(request);
     try {
         const response = await (saved ? Promise.race([network, timeout(NETWORK_TIMEOUT_MS)]) : network);
-        if (response.ok && response.type === "basic") {
+        if (response.ok && response.type === "basic" && !home) {
             // Keep the copy current: a saved book's page where it is, others as recent
             const copy = response.clone();
             event.waitUntil((async () => {
@@ -143,7 +156,7 @@ async function networkFirst(event, request) {
             return saved;
         // Not saved: the Saved books page explains (offline.ts). Also for
         // page-loader.ts, whose fetch() of a page is not a navigation.
-        const fallback = await caches.match(SAVED_PAGE, { cacheName: ASSETS_CACHE });
+        const fallback = await savedBooksPage();
         if (fallback)
             return fallback;
         throw error;

@@ -223,7 +223,7 @@ article.reader-content {
 }
 
 article.reader-content p[id^="reader-paragraph-"] {
-	scroll-margin-top: 3.5rem;
+	scroll-margin-top: calc(3.5rem + var(--reader-head-space));
 }
 
 article li {
@@ -358,75 +358,180 @@ body > article:not(.reader-content) .icon.md-lit {
 	margin: 0;
 }
 
-.reader-settings-dialog fieldset {
-	margin: 1rem 0;
-	padding: 0.75rem;
-	border: 1px solid currentColor;
-}
-
-.reader-width-options {
-	display: flex;
-	flex-wrap: wrap;
-	gap: 0.75rem;
-}
-
-.reader-width-options label {
-	display: inline-flex;
-	align-items: center;
-	gap: 0.25rem;
-	cursor: pointer;
-}
-
-.reader-width-options input {
-	width: 1rem;
-	height: 1rem;
-}
-
 .reader-settings-dialog .icon {
 	font-size: 1.25rem;
 	vertical-align: middle;
 }
 
-.reader-settings-field {
-	display: block;
-	margin: 1rem 0 0.25rem;
-	font-weight: 600;
-}
-
 .reader-settings-dialog select {
 	width: 100%;
-	padding: 0.5rem;
+	padding: 0.4rem 0.5rem;
 	border: 1px solid #888;
 	background: var(--reader-surface);
 	color: var(--reader-text);
 }
 
-.reader-settings-dialog output {
-	float: right;
+/* Reading Settings: a heading per group, then label | control rows */
+.reader-settings-group {
+	margin: 1.1rem 0 0.5rem;
+	font-size: 0.8rem;
+	font-weight: 700;
+	letter-spacing: 0.08em;
+	text-transform: uppercase;
+	opacity: 0.75;
+}
+
+.reader-settings-grid {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr);
+	align-items: center;
+	gap: 0.6rem 1rem;
+}
+
+.reader-settings-grid > :is(label, span):not(.reader-settings-check) {
+	font-weight: 600;
+}
+
+/* Smaller text button, slider, larger text button, current size */
+.reader-settings-size {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+}
+
+.reader-settings-size input[type="range"] {
+	flex: 1 1 auto;
+	min-width: 0;
+	margin: 0;
+}
+
+.reader-settings-step {
+	flex: 0 0 auto;
+	width: 2rem;
+	height: 2rem;
+	padding: 0;
+	border: 1px solid #888;
+	border-radius: 0.25rem;
+	background: var(--reader-surface);
+	color: var(--reader-text);
+	font-size: 0.8rem;
+	font-weight: 700;
+	line-height: 1;
+	cursor: pointer;
+}
+
+.reader-settings-step-up {
+	font-size: 1.15rem;
+}
+
+.reader-settings-step:hover {
+	border-color: var(--reader-accent-text);
+}
+
+.reader-settings-dialog .reader-settings-size output {
+	flex: 0 0 3.2rem;
+	text-align: right;
 	font-variant-numeric: tabular-nums;
 }
 
-.reader-settings-size-limits {
+/* Radio buttons drawn as one joined bar of buttons */
+.reader-settings-segmented {
 	display: flex;
-	justify-content: space-between;
-	font-size: 0.85rem;
+	border: 1px solid #888;
+	border-radius: 0.3rem;
+	overflow: hidden;
 }
 
-.reader-settings-dialog input[type="range"] {
-	width: 100%;
-	margin: 0.75rem 0 0;
+.reader-settings-segmented label {
+	flex: 1 1 0;
+	min-width: 0;
+	position: relative;
+	cursor: pointer;
 }
 
-.reader-settings-resume {
+.reader-settings-segmented label + label {
+	border-left: 1px solid #888;
+}
+
+.reader-settings-segmented input {
+	position: absolute;
+	inset: 0;
+	opacity: 0;
+	margin: 0;
+	cursor: pointer;
+}
+
+.reader-settings-segmented span {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 0.3rem;
+	padding: 0.35rem 0.4rem;
+	white-space: nowrap;
+}
+
+.reader-settings-segmented .icon {
+	flex: 0 0 auto;
+	font-size: 1.1rem;
+}
+
+.reader-settings-segmented label:hover span {
+	color: var(--reader-accent-text);
+}
+
+.reader-settings-segmented input:checked + span {
+	background: var(--reader-accent);
+	color: #fff;
+	font-weight: 600;
+}
+
+.reader-settings-segmented input:focus-visible + span {
+	outline: 2px solid var(--reader-accent-text);
+	outline-offset: -4px;
+}
+
+/* Checkboxes; the two-page one sits under Mode, in the control column */
+.reader-settings-check {
 	display: flex;
 	align-items: flex-start;
 	gap: 0.5rem;
-	margin: 1rem 0;
+	margin: 1rem 0 0;
+	cursor: pointer;
 }
 
-.reader-settings-resume input {
+.reader-settings-check input {
 	flex: 0 0 auto;
-	margin-top: 0.25rem;
+	margin-top: 0.3rem;
+}
+
+.reader-settings-grid .reader-settings-book-mode {
+	grid-column: 2;
+	margin: -0.15rem 0 0;
+}
+
+.reader-settings-check:has(input:disabled) {
+	opacity: 0.5;
+	cursor: default;
+}
+
+/* Narrow screens: each label above its control */
+@media (max-width: 26rem) {
+	.reader-settings-grid {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 0.25rem;
+	}
+
+	.reader-settings-grid > :is(select, div) {
+		margin-bottom: 0.5rem;
+	}
+
+	.reader-settings-grid .reader-settings-book-mode {
+		grid-column: 1;
+	}
+
+	.reader-settings-segmented .icon {
+		display: none;
+	}
 }
 
 .reader-settings-reset-link {
@@ -440,9 +545,19 @@ body > article:not(.reader-content) .icon.md-lit {
 	text-decoration: underline;
 }
 
+.reader-settings-privacy {
+	margin: 1rem 0 0;
+	padding-top: 0.75rem;
+	border-top: 1px solid rgb(128 128 128 / 40%);
+}
+
+.reader-settings-status:empty {
+	display: none;
+}
+
 .reader-settings-privacy,
 .reader-settings-status {
-	font-size: 0.9rem;
+	font-size: 0.85rem;
 }
 
 :root,
@@ -456,13 +571,22 @@ body > article:not(.reader-content) .icon.md-lit {
 	--reader-accent: #00796b;
 	--reader-accent-hover: #00695c;
 	--reader-accent-text: #00796b;
-	--reader-drawer-width: min(24rem, 88vw);
+	--reader-drawer-width: min(18rem, 85vw);
 	/* Toolbar and drawer sizes: icons and menu labels grow a little with the
 	   window, and every button stays at least 44px across for touch */
 	--ui-icon: clamp(22px, 17px + 0.6vw, 28px);
 	--ui-target: max(44px, calc(var(--ui-icon) + 20px));
 	--ui-label: clamp(16px, 13px + 0.35vw, 19px);
-	/* The collapsed drawer: one button wide, plus a little air */
+	/* The top and bottom bars and the running head follow the reader's text
+	   size, at 40% of its rate: reader-settings.js (and head.html, before
+	   the first paint) set --reader-ui-scale from it, 1 at the default 16pt,
+	   0.75 at 6pt and 1.4 at 32pt */
+	--reader-ui-scale: 1;
+	/* The top bar is slimmer: smaller icons, and buttons 40px across */
+	--bar-icon: calc(clamp(20px, 17px + 0.3vw, 24px) * var(--reader-ui-scale));
+	--bar-target: max(calc(40px * var(--reader-ui-scale)), calc(var(--bar-icon) + 16px));
+	/* The drawer on narrow screens, icons only: one button wide, plus a
+	   little air. Also where the icons sit in the wider drawer. */
 	--reader-drawer-collapsed-width: calc(var(--ui-target) + 0.5rem);
 	--reader-content-offset: 0px;
 }
@@ -498,25 +622,6 @@ body > article:not(.reader-content) .icon.md-lit {
 body {
 	background-color: var(--reader-page);
 	color: var(--reader-text);
-	transition: padding-left 220ms ease;
-}
-
-body.reader-navigation-open,
-html[data-reader-navigation-open="true"] body {
-	padding-left: var(--reader-drawer-width);
-	--reader-content-offset: var(--reader-drawer-width);
-}
-
-body.reader-navigation-open .w3-top,
-html[data-reader-navigation-open="true"] body .w3-top {
-	left: var(--reader-drawer-width);
-	width: calc(100vw - var(--reader-drawer-width));
-	z-index: 40;
-}
-
-body.reader-navigation-open .reader-toolbar,
-html[data-reader-navigation-open="true"] body .reader-toolbar {
-	z-index: 40;
 }
 
 .reader-toolbar {
@@ -529,7 +634,14 @@ html[data-reader-navigation-open="true"] body .reader-toolbar {
 	min-height: var(--ui-target);
 	overflow: visible;
 	white-space: nowrap;
-	box-shadow: 0 2px 6px rgb(0 0 0 / 12%);
+}
+
+/* Everything in the top bar, and the drawer's close button that takes the
+   menu button's place, uses the bar's sizes */
+.reader-toolbar,
+.reader-drawer-close {
+	--ui-icon: var(--bar-icon);
+	--ui-target: var(--bar-target);
 }
 
 .reader-toolbar::before,
@@ -730,18 +842,6 @@ header.w3-top {
 	line-height: 1;
 }
 
-body.reader-navigation-open .reader-menu-toggle,
-html[data-reader-navigation-open="true"] body .reader-menu-toggle {
-	position: fixed;
-	top: 0;
-	left: 0;
-	z-index: 40;
-	width: min(var(--reader-drawer-collapsed-width), var(--reader-drawer-width));
-	height: var(--ui-target);
-	min-height: var(--ui-target);
-	padding: 0;
-	box-sizing: border-box;
-}
 
 .reader-menu-toggle .icon.md-lit {
 	font-size: var(--ui-icon);
@@ -755,7 +855,7 @@ html[data-reader-navigation-open="true"] body .reader-menu-toggle {
 	height: var(--ui-target);
 	min-width: 0;
 	overflow: visible;
-	font-size: clamp(16px, 2.4vw, 20px);
+	font-size: calc(clamp(15px, 1.6vw, 17px) * var(--reader-ui-scale));
 	/* Labels collapse to icons based on the space the breadcrumbs actually
 	   have (see the @container rules below), not the window width */
 	container: reader-crumbs / inline-size;
@@ -812,10 +912,6 @@ html[data-reader-navigation-open="true"] body .reader-menu-toggle {
 .reader-breadcrumbs > .reader-chapter-menu,
 .reader-breadcrumbs > .reader-crumb--chapter {
 	flex-shrink: 1;
-}
-
-.reader-crumb--home-authors .reader-breadcrumb-label {
-	display: inline;
 }
 
 .reader-crumb--current {
@@ -918,14 +1014,16 @@ html[data-reader-navigation-open="true"] body .reader-menu-toggle {
 	color: var(--reader-text) !important;
 }
 
+/* The drawer opens over everything, the top bar included, above a dimmed
+   backdrop; its own close button sits where the menu button was */
 #sidebar {
 	position: fixed;
-	z-index: 30;
+	z-index: 50;
 	top: 0;
 	right: auto;
 	bottom: 0;
 	left: 0;
-	width: min(24rem, 88vw) !important;
+	width: var(--reader-drawer-width) !important;
 	max-width: 100%;
 	height: 100vh;
 	max-height: 100vh;
@@ -949,19 +1047,61 @@ html[data-reader-navigation-open="true"] #sidebar {
 	transition-delay: 0s;
 }
 
+.reader-drawer-scrim {
+	display: none;
+}
+
+html[data-reader-navigation-open="true"] .reader-drawer-scrim {
+	position: fixed;
+	inset: 0;
+	z-index: 45;
+	display: block;
+	background: rgb(0 0 0 / 35%);
+}
+
+.reader-drawer-close {
+	position: absolute;
+	top: env(safe-area-inset-top, 0px);
+	left: 0;
+	z-index: 1;
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: var(--reader-drawer-collapsed-width);
+	height: var(--ui-target);
+	padding: 0;
+	border: 0;
+	background: var(--reader-accent);
+	color: #fff;
+	cursor: pointer;
+}
+
+.reader-drawer-close:hover {
+	background: var(--reader-accent-hover);
+}
+
+.reader-drawer-close:focus-visible {
+	outline: 2px solid currentColor;
+	outline-offset: -4px;
+}
+
+.reader-drawer-close .icon {
+	font-size: var(--ui-icon);
+}
+
 #sidebar-links {
 	display: flex;
 	flex-direction: column;
 	height: 100%;
 	overflow-y: auto;
-	/* clear of the menu button above, which sits over the drawer */
+	/* clear of the close button above */
 	padding: calc(var(--ui-target) + 0.75rem) 0 1rem;
 	background: var(--reader-surface);
 	color: var(--reader-text);
 }
 
-/* Each icon sits in the same place whether the drawer is collapsed (icons
-   centred in the rail) or open (labels beside them) */
+/* Each icon sits under the close button, whether the drawer is icons
+   only (narrow screens) or has labels beside them */
 #sidebar-links .w3-bar-item {
 	--reader-drawer-inset: calc((var(--reader-drawer-collapsed-width) - var(--ui-icon)) / 2);
 	display: flex;
@@ -992,15 +1132,11 @@ html[data-reader-navigation-open="true"] #sidebar {
 	display: none;
 }
 
-/* Share (chapter pages only), Contact and Reading Settings sit together at
-   the bottom of the drawer */
-#sidebar-links .reader-drawer-contact,
-#sidebar-links .reader-share-button {
+/* The places (home, authors, the author, book and chapter) at the top of
+   the drawer; the tools (Search, Saved books, Share, Contact and Reading
+   Settings) together at the bottom */
+#sidebar-links .reader-search-toggle {
 	margin-top: auto;
-}
-
-#sidebar-links .reader-share-button ~ .reader-drawer-contact {
-	margin-top: 0;
 }
 
 @media (max-width: 640px) {
@@ -1020,76 +1156,23 @@ html[data-reader-navigation-open="true"] #sidebar {
 	}
 }
 
+/* Wider screens: labels beside the icons */
 @media (min-width: 641px) {
-	body {
-		padding-left: var(--reader-drawer-collapsed-width);
-		--reader-content-offset: var(--reader-drawer-collapsed-width);
-	}
-
-	body .w3-top {
-		left: var(--reader-drawer-collapsed-width);
-		width: calc(100vw - var(--reader-drawer-collapsed-width));
-		z-index: 40;
-	}
-
-	body .reader-toolbar {
-		z-index: 40;
-	}
-
-	.reader-menu-toggle {
-		position: fixed;
-		top: 0;
-		left: 0;
-		z-index: 40;
-		width: var(--reader-drawer-collapsed-width) !important;
-		height: var(--ui-target);
-		min-height: var(--ui-target);
-		padding: 0;
-		box-sizing: border-box;
-	}
-
-	#sidebar {
-		width: var(--reader-drawer-collapsed-width) !important;
-		border-radius: 0;
-		visibility: visible;
-		transform: none;
-		transition: width 220ms ease;
-	}
-
-	#sidebar[data-open="true"],
-	html[data-reader-navigation-open="true"] #sidebar {
-		width: var(--reader-drawer-width) !important;
-	}
-
-	#sidebar[data-open="false"] #sidebar-links .w3-bar-item {
-		justify-content: center;
-		gap: 0;
-		padding-right: 0;
-		padding-left: 0;
-	}
-
-	html[data-reader-navigation-open="true"] #sidebar[data-open="false"] #sidebar-links .w3-bar-item {
-		justify-content: flex-start;
-		gap: 0.75rem;
-		padding-right: var(--reader-drawer-inset);
-		padding-left: var(--reader-drawer-inset);
-	}
-
-	body.reader-navigation-open #sidebar-links .reader-drawer-label,
-	html[data-reader-navigation-open="true"] body #sidebar-links .reader-drawer-label {
+	#sidebar-links .reader-drawer-label {
 		display: inline;
 	}
 
-	body.reader-navigation-open #sidebar-links .reader-drawer-crumb[aria-current="page"],
-	html[data-reader-navigation-open="true"] body #sidebar-links .reader-drawer-crumb[aria-current="page"] {
+	#sidebar-links .reader-drawer-crumb[aria-current="page"] {
 		display: flex;
 	}
 }
 
+/* A dot between crumbs, never before the first (on a chapter the chapter
+   menu is alone) */
 @media (min-width: 900px) {
-	.reader-breadcrumbs > .reader-crumb--book::before,
-	.reader-breadcrumbs > .reader-chapter-menu::before,
-	.reader-breadcrumbs > .reader-crumb--chapter::before,
+	.reader-breadcrumbs > * + .reader-crumb--book::before,
+	.reader-breadcrumbs > * + .reader-chapter-menu::before,
+	.reader-breadcrumbs > * + .reader-crumb--chapter::before,
 	.reader-breadcrumbs > .reader-crumb--author ~ .reader-crumb--current::before {
 		/* sits in the gap between crumbs, so it never overlaps an icon */
 		position: absolute;
@@ -1102,20 +1185,12 @@ html[data-reader-navigation-open="true"] #sidebar {
 		opacity: 0.65;
 	}
 
-	.reader-breadcrumbs > .reader-crumb--book,
-	.reader-breadcrumbs > .reader-chapter-menu,
-	.reader-breadcrumbs > .reader-crumb--chapter,
+	.reader-breadcrumbs > * + .reader-crumb--book,
+	.reader-breadcrumbs > * + .reader-chapter-menu,
+	.reader-breadcrumbs > * + .reader-crumb--chapter,
 	.reader-breadcrumbs > .reader-crumb--author ~ .reader-crumb--current {
 		position: relative;
 		margin-left: 0.7rem;
-	}
-}
-
-@media (min-width: 641px) {
-	.reader-breadcrumbs > .reader-crumb--home,
-	.reader-breadcrumbs > .reader-crumb--home-authors,
-	.reader-breadcrumbs > .reader-crumb--authors {
-		display: none;
 	}
 }
 
@@ -1129,18 +1204,6 @@ html[data-reader-navigation-open="true"] #sidebar {
 	article.reader-content {
 		max-width: 100%;
 	}
-}
-
-/* On narrow screens the top bar keeps its room for the breadcrumbs and page
-   arrows; Information stays in the drawer. Full screen hides it too. */
-@media (max-width: 640px) {
-	.reader-toolbar-actions > .reader-info-toggle {
-		display: none;
-	}
-}
-
-html[data-reader-fullscreen="true"] .reader-toolbar-actions > .reader-info-toggle {
-	display: none;
 }
 
 /* Breadcrumb labels by available width, narrowest first: the current page
@@ -1163,18 +1226,6 @@ html[data-reader-fullscreen="true"] .reader-toolbar-actions > .reader-info-toggl
 
 @container reader-crumbs (min-width: 36rem) {
 	.reader-crumb--author .reader-breadcrumb-label {
-		display: inline;
-	}
-}
-
-@container reader-crumbs (min-width: 48rem) {
-	.reader-crumb--authors .reader-breadcrumb-label {
-		display: inline;
-	}
-}
-
-@container reader-crumbs (min-width: 56rem) {
-	.reader-crumb--home .reader-breadcrumb-label {
 		display: inline;
 	}
 }
@@ -1207,7 +1258,8 @@ article.reader-alpha-page li[id^="letter-"] {
 .reader-alpha-index {
 	position: fixed;
 	top: calc(var(--reader-toolbar-height) + 0.5rem);
-	bottom: 0.5rem;
+	/* clear of the Settings button in the corner below */
+	bottom: calc(var(--reader-progress-height) + 1rem);
 	left: calc(var(--reader-content-offset) + 0.25rem);
 	z-index: 15;
 	display: flex;
@@ -1268,8 +1320,105 @@ body > article .reader-alpha-index li {
  * that reader-mode.js moves between with scrollLeft.
  */
 :root {
-	--reader-progress-height: 2rem;
+	--reader-progress-height: calc(2rem * var(--reader-ui-scale));
 	--reader-toolbar-height: 40px;
+	--reader-head-height: calc(1.75rem * var(--reader-ui-scale));
+	/* The room the running head takes below the toolbar: none on pages
+	   without one, and none in full screen, where it sits in the top row */
+	--reader-head-space: 0px;
+}
+
+html:has(.reader-running-head) {
+	--reader-head-space: var(--reader-head-height);
+}
+
+html[data-reader-fullscreen="true"] {
+	--reader-head-space: 0px;
+}
+
+/* Phones in full screen: no room between the buttons, so below them */
+@media (max-width: 640px) {
+	html[data-reader-fullscreen="true"]:has(.reader-running-head) {
+		--reader-head-space: var(--reader-head-height);
+	}
+}
+
+/* ── Running head ──────────────────────────────────────
+ * On chapters, the author and book title (partials/topbar.html) in small,
+ * faint type at the top of the reading area, like the bottom bar: just
+ * below the toolbar, or in full screen on wider screens in the top row
+ * between the faint buttons. Information only, so clicks and taps go
+ * through it. "Author · Title" centred as one line; when it does not fit,
+ * hugo-nav.ts drops the author and the title has the whole line, cut short
+ * with an ellipsis if need be.
+ */
+.reader-running-head {
+	position: absolute;
+	top: 100%;
+	right: 0;
+	left: 0;
+	z-index: 15;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	height: var(--reader-head-height);
+	padding: 0 1rem;
+	box-sizing: border-box;
+	color: var(--reader-text);
+	font-size: calc(0.8rem * var(--reader-ui-scale));
+	pointer-events: none;
+	user-select: none;
+}
+
+/* Scroll mode: the text scrolls up under it */
+html:not([data-reader-paged="true"]) .reader-running-head {
+	background: var(--reader-page);
+}
+
+.reader-running-head-line {
+	display: flex;
+	justify-content: center;
+	gap: 0.5em;
+	width: 100%;
+	min-width: 0;
+	margin: 0;
+	line-height: 1.5;
+	white-space: nowrap;
+	opacity: 0.65;   /* as the bottom bar in full screen: 4.5:1 in both themes */
+}
+
+.reader-running-author,
+.reader-running-sep {
+	flex: none;
+}
+
+.reader-running-book {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	font-style: italic;
+}
+
+.reader-running-head-line[data-title-only="true"] :is(.reader-running-author, .reader-running-sep) {
+	display: none;
+}
+
+/* Scroll mode: the text starts below it */
+html:not([data-reader-paged="true"]) article.reader-content {
+	padding-top: var(--reader-head-space);
+}
+
+/* Full screen, wider screens: in the top row, kept clear of the four
+   buttons on the right by the same margin on both sides, so it stays
+   centred on the page */
+@media (min-width: 641px) {
+	html[data-reader-fullscreen="true"] .reader-running-head {
+		top: env(safe-area-inset-top, 0px);
+		right: calc(4 * var(--ui-target) + 1rem + env(safe-area-inset-right, 0px));
+		left: calc(4 * var(--ui-target) + 1rem + env(safe-area-inset-left, 0px));
+		height: var(--ui-target);
+		padding: 0;
+	}
 }
 
 html[data-reader-paged="true"],
@@ -1287,8 +1436,9 @@ html[data-reader-paged="true"] article.reader-content {
 	right: 1rem;
 	width: auto;
 	margin: 0 auto;
-	/* generous top space so the toolbar does not crowd the first line */
-	padding: 2rem 0 0.75rem;
+	/* generous top space so the toolbar does not crowd the first line; the
+	   running head sits in it */
+	padding: max(2rem, calc(var(--reader-head-space) + 0.75rem)) 0 0.75rem;
 	box-sizing: border-box;
 	overflow: hidden;
 	column-count: 1;
@@ -1321,7 +1471,7 @@ html[data-reader-paged="true"] article.reader-content :is(h1, h2, h3, h4) {
 }
 
 html[data-reader-paged="true"] article.reader-content img {
-	max-height: calc(100vh - var(--reader-toolbar-height) - var(--reader-progress-height) - 3rem);
+	max-height: calc(100vh - var(--reader-toolbar-height) - var(--reader-progress-height) - 3rem - var(--reader-head-space));
 	object-fit: contain;
 	break-inside: avoid;
 }
@@ -1356,24 +1506,6 @@ html[data-reader-paged="true"] body {
 	touch-action: manipulation;
 }
 
-/* Faint page edges either side of a single-column page, when the window has
-   room for them; reader-mode.js positions and shows it. Page mode stops
-   above the progress bar, scroll mode runs to the bottom of the window. */
-.reader-page-frame {
-	position: fixed;
-	top: var(--reader-toolbar-height);
-	bottom: 0;
-	z-index: 0;
-	box-sizing: border-box;
-	border-right: 1px solid rgb(128 128 128 / 20%);
-	border-left: 1px solid rgb(128 128 128 / 20%);
-	pointer-events: none;
-}
-
-html[data-reader-paged="true"] .reader-page-frame {
-	bottom: calc(var(--reader-progress-height) + env(safe-area-inset-bottom, 0px));
-}
-
 /* Book mode: two pages side by side on wide screens */
 @media (min-width: 1000px) {
 	/* The outer insets match half the column gap, so the outer margins are
@@ -1403,75 +1535,134 @@ html[data-reader-paged="true"] .reader-page-frame {
 	bottom: 0;
 	left: var(--reader-content-offset);
 	z-index: 20;
-	display: flex;
+	display: grid;
+	grid-template-columns: minmax(5.5em, 1fr) minmax(0, max-content) minmax(5.5em, 1fr);
+	column-gap: 1rem;
 	align-items: center;
-	justify-content: center;
 	height: var(--reader-progress-height);
 	padding-bottom: env(safe-area-inset-bottom, 0px);
 	box-sizing: content-box;
-	border-top: 1px solid rgb(128 128 128 / 30%);
 	background: var(--reader-page);
 	color: var(--reader-text);
-	font-size: 0.8rem;
+	font-size: calc(0.8rem * var(--reader-ui-scale));
 	font-variant-numeric: tabular-nums;
 	opacity: 0.8;
 	user-select: none;
 }
 
-/* !important: the two-page layout below sets display: grid at the same
-   specificity, and data-spread stays set after leaving a chapter */
+/* !important: display: grid above has the same specificity */
 .reader-progress-bar[hidden] {
 	display: none !important;
 }
 
-/* Two pages side by side: page numbers under the outer edges of the text
-   (reader-mode.js pads the bar to line them up), percentage in the middle */
-.reader-progress-bar[data-spread="true"] {
-	display: grid;
-	grid-template-columns: 1fr auto 1fr;
+/* Page or pages at the ends (reader-mode.js pads the bar to line them up
+   with the text), the chapter's name in the centre. The ends have the
+   same minimum width, so the centre stays centred. */
+.reader-progress-start,
+.reader-progress-end {
+	white-space: nowrap;
+}
+
+.reader-progress-end {
+	text-align: right;
+}
+
+.reader-progress-middle {
+	display: flex;
+	justify-content: center;
+	gap: 0.35em;
+	min-width: 0;
+	white-space: nowrap;
+}
+
+.reader-progress-chapter {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.reader-progress-percent {
+	flex: none;
+}
+
+/* ── Settings corner button ────────────────────────────
+ * On every page (reader-mode.js), bottom left: a faint grey Settings icon
+ * that brightens on hover or focus. In page mode it sits in the bottom
+ * bar, which leaves it room; elsewhere it is lifted off the window edge.
+ * Its background is the page's, so text scrolling under it does not show
+ * through the icon.
+ */
+.reader-corner-settings {
+	position: fixed;
+	bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px));
+	left: calc(0.25rem + env(safe-area-inset-left, 0px));
+	z-index: 25;
+	display: inline-flex;
 	align-items: center;
+	justify-content: center;
+	width: calc(2.5rem * var(--reader-ui-scale));
+	height: var(--reader-progress-height);
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 0.25rem;
+	background: var(--reader-page);
+	color: var(--reader-text);
+	cursor: pointer;
+	transition: background-color 150ms ease;
 }
 
-.reader-progress-bar[data-spread="true"] > :first-child {
-	justify-self: start;
+html[data-reader-paged="true"] .reader-corner-settings {
+	bottom: env(safe-area-inset-bottom, 0px);
 }
 
-.reader-progress-bar[data-spread="true"] > :last-child {
-	justify-self: end;
+.reader-corner-settings .icon {
+	font-size: calc(20px * var(--reader-ui-scale));
+	opacity: 0.5;   /* 3:1 against the page in both themes (WCAG 1.4.11) */
+	transition: opacity 150ms ease;
+}
+
+.reader-corner-settings:focus-visible {
+	outline: 2px solid currentColor;
+	outline-offset: -2px;
+}
+
+.reader-corner-settings:focus-visible .icon {
+	opacity: 0.9;
+}
+
+@media (hover: hover) {
+	.reader-corner-settings:hover {
+		background: color-mix(in srgb, var(--reader-page) 85%, rgb(128 128 128));
+	}
+
+	.reader-corner-settings:hover .icon {
+		opacity: 0.9;
+	}
+}
+
+/* Room at the end of scrolling pages, so it never covers the last line */
+html:not([data-reader-paged="true"]) body {
+	padding-bottom: calc(var(--reader-progress-height) + 1rem);
+}
+
+@media print {
+	.reader-corner-settings {
+		display: none;
+	}
 }
 
 /* ── Full screen ───────────────────────────────────────
  * reader-mode.js sets data-reader-fullscreen="true" on <html>. Everything
- * but the progress bar goes; the burger menu (top left), the full screen /
- * back / forward buttons (top right) and Settings (bottom left) stay as
- * faint, uncoloured icons that brighten on hover or focus. The drawer opens
- * over the page instead of pushing it aside. Works in every reading mode.
+ * but the progress bar goes; the burger menu (top left) and the info, full
+ * screen, back and forward buttons (top right) stay as faint, uncoloured
+ * icons that brighten on hover or focus, like the Settings corner button.
+ * Works in every reading mode.
  */
-.reader-fullscreen-settings {
-	display: none;
-}
-
-html[data-reader-fullscreen="true"] body {
-	padding-left: 0 !important;
-	--reader-content-offset: 0px !important;
-}
 
 html[data-reader-fullscreen="true"] .reader-breadcrumbs,
 html[data-reader-fullscreen="true"] .reader-page-counter {
 	display: none !important;
-}
-
-/* The drawer rail is hidden; an opened drawer slides in over the text */
-html[data-reader-fullscreen="true"] #sidebar[data-open="false"] {
-	visibility: hidden;
-	transform: translateX(-102%);
-	transition: transform 220ms ease, visibility 0s linear 220ms;
-}
-
-html[data-reader-fullscreen="true"] #sidebar[data-open="true"] {
-	width: var(--reader-drawer-width) !important;
-	transform: none;
-	visibility: visible;
 }
 
 /* The toolbar keeps its height (page mode measures it, so text never runs
@@ -1508,8 +1699,7 @@ html[data-reader-fullscreen="true"] .reader-toolbar .reader-menu-toggle {
 }
 
 html[data-reader-fullscreen="true"] .reader-toolbar .reader-menu-toggle,
-html[data-reader-fullscreen="true"] .reader-toolbar .reader-nav-button,
-html[data-reader-fullscreen="true"] .reader-fullscreen-settings {
+html[data-reader-fullscreen="true"] .reader-toolbar .reader-nav-button {
 	background: transparent !important;
 	color: var(--reader-text) !important;
 	opacity: 0.5;   /* 3:1 against the page in both themes (WCAG 1.4.11) */
@@ -1521,51 +1711,21 @@ html[data-reader-fullscreen="true"] .reader-toolbar .reader-nav-button.w3-disabl
 }
 
 html[data-reader-fullscreen="true"] .reader-toolbar .reader-menu-toggle:focus-visible,
-html[data-reader-fullscreen="true"] .reader-toolbar .reader-nav-button:not(.w3-disabled):focus-visible,
-html[data-reader-fullscreen="true"] .reader-fullscreen-settings:focus-visible,
-html[data-reader-fullscreen="true"][data-reader-navigation-open="true"] .reader-toolbar .reader-menu-toggle {
+html[data-reader-fullscreen="true"] .reader-toolbar .reader-nav-button:not(.w3-disabled):focus-visible {
 	opacity: 0.9;
 }
 
 @media (hover: hover) {
 	html[data-reader-fullscreen="true"] .reader-toolbar .reader-menu-toggle:hover,
-	html[data-reader-fullscreen="true"] .reader-toolbar .reader-nav-button:not(.w3-disabled):hover,
-	html[data-reader-fullscreen="true"] .reader-fullscreen-settings:hover {
+	html[data-reader-fullscreen="true"] .reader-toolbar .reader-nav-button:not(.w3-disabled):hover {
 		background: rgb(128 128 128 / 15%) !important;
 		color: var(--reader-text) !important;
 		opacity: 0.9;
 	}
 }
 
-html[data-reader-fullscreen="true"] .reader-fullscreen-settings {
-	position: fixed;
-	bottom: env(safe-area-inset-bottom, 0px);
-	left: calc(0.25rem + env(safe-area-inset-left, 0px));
-	z-index: 25;
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	width: 2.5rem;
-	height: var(--reader-progress-height);
-	margin: 0;
-	padding: 0;
-	border: 0;
-	border-radius: 0.25rem;
-	cursor: pointer;
-}
-
-html[data-reader-fullscreen="true"] .reader-fullscreen-settings .icon {
-	font-size: 20px;
-}
-
-/* No progress bar in scroll mode: lift Settings off the window edge */
-html[data-reader-fullscreen="true"]:not([data-reader-paged="true"]) .reader-fullscreen-settings {
-	bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px));
-}
-
 /* Quieter progress bar, so only the text draws the eye */
 html[data-reader-fullscreen="true"] .reader-progress-bar {
-	border-top-color: transparent;
 	opacity: 0.65;   /* still 4.5:1 for its text in both themes (WCAG 1.4.3) */
 }
 
@@ -1591,8 +1751,21 @@ html[data-reader-fullscreen="true"]:not([data-reader-paged="true"]) body {
 	border: 0 !important;
 }
 
-/* The chapter title shows in the toolbar on wider screens, so the heading
-   above the text is for screen readers only there */
+/* The chapter's name shows in the toolbar on wider screens, and in the
+   bottom bar in page mode, so the heading above the text is for screen
+   readers only there; it shows only in scroll mode on narrow screens */
+html[data-reader-paged="true"] .reader-chapter-title {
+	position: absolute;
+	width: 1px;
+	height: 1px;
+	margin: -1px;
+	padding: 0;
+	overflow: hidden;
+	clip-path: inset(50%);
+	white-space: nowrap;
+	border: 0;
+}
+
 @media (min-width: 601px) {
 	.reader-chapter-title {
 		position: absolute;
@@ -1670,17 +1843,44 @@ article .w3-bar-item:focus-visible {
 }
 
 .reader-toolbar--titled .reader-crumb--current {
-	font-size: clamp(18px, 12px + 1.2vw, 24px);
+	font-size: calc(clamp(16px, 13px + 0.6vw, 20px) * var(--reader-ui-scale));
 	font-weight: 400;
 	line-height: 1.2;
 }
 
 /* ── Without JavaScript ────────────────────────────────
  * The inline script in head.html marks <html> with "js". Without it the
- * buttons that only scripts can work are hidden; the text, breadcrumbs,
- * chapter arrows and the drawer rail on wide screens are plain links. */
-html:not(.js) :is(.reader-menu-toggle, .reader-info-toggle, .reader-fullscreen-toggle) {
+ * buttons that only scripts can work are hidden; the text, breadcrumbs and
+ * chapter arrows are plain links, and the drawer's links are a plain list
+ * below the top bar. */
+html:not(.js) :is(.reader-menu-toggle, .reader-info-toggle, .reader-fullscreen-toggle, .reader-drawer-close) {
 	display: none !important;
+}
+
+html:not(.js) #sidebar {
+	position: static;
+	width: auto !important;
+	height: auto;
+	max-height: none;
+	visibility: visible;
+	transform: none;
+	border-radius: 0;
+	box-shadow: none;
+}
+
+html:not(.js) #sidebar-links {
+	flex-direction: row;
+	flex-wrap: wrap;
+	height: auto;
+	padding: 0.25rem 0;
+}
+
+html:not(.js) #sidebar-links .w3-bar-item {
+	width: auto;
+}
+
+html:not(.js) #sidebar-links .reader-drawer-label {
+	display: inline;
 }
 
 /* ── Book tools ────────────────────────────────────────
@@ -1880,12 +2080,7 @@ html:not(.js) :is(.reader-menu-toggle, .reader-info-toggle, .reader-fullscreen-t
 	overflow-wrap: anywhere;
 }
 
-/* On a phone's chapter page the top bar is full: search is in the drawer */
-@media (max-width: 640px) {
-	.reader-toolbar:not(.reader-toolbar--titled) .reader-toolbar-actions > .reader-search-toggle {
-		display: none;
-	}
-}
+
 
 html[data-reader-fullscreen="true"] .reader-toolbar-actions > .reader-search-toggle {
 	display: none;

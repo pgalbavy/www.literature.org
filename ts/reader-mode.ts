@@ -17,7 +17,6 @@ const OPEN_AT_END_KEY = "literature.org.openAtEnd";
 const FULLSCREEN_KEY = "literature.org.fullscreen";   // per tab, for a reload on a phone
 const MARGIN_ZONE = 0.1;        // fraction of the text width that turns the page on a click or tap
 const MARGIN_ZONE_MAX = 80;     // px, so the zones stay narrow on wide screens
-const PAGE_EDGE_MARGIN = 2;     // rem between the text and the faint page edges
 const PAGE_TURN_MS = 180;       // page-turn slide-and-fade duration
 const PAGE_TURN_SHIFT = 16;     // px the new page slides in from
 const TAP_MAX_TIME = 300;       // ms a tap may last
@@ -105,103 +104,68 @@ function updateToolbarHeight(): void {
   document.documentElement.style.setProperty("--reader-toolbar-height", `${height}px`);
 }
 
-// Faint page edges either side of a single-column page (page or scroll
-// mode), PAGE_EDGE_MARGIN outside the text, only when the window has room.
-function updatePageFrame(): void {
-  const article = pagedArticle();
-  let frame = document.querySelector<HTMLElement>(".reader-page-frame");
-  const style = article ? getComputedStyle(article) : null;
-  const singleColumn = style !== null && (parseInt(style.columnCount, 10) || 1) === 1;
-  if (!article || !style || !singleColumn) {
-    if (frame) frame.hidden = true;
-    return;
-  }
-  // Mid page-turn the page box is shifted on screen; measure once it settles
-  const sliding = article.getAnimations?.().find((animation) => animation.playState === "running");
-  if (sliding) {
-    sliding.finished.then(updatePageFrame, () => {});
-    return;
-  }
-  if (!pagedActive) updateToolbarHeight();   // page mode keeps it current
-  const px = (value: string): number => parseFloat(value) || 0;
-  const rem = px(getComputedStyle(document.documentElement).fontSize) || 16;
-  const inset = PAGE_EDGE_MARGIN * rem;
-  const box = article.getBoundingClientRect();
-  // The text box: scroll mode pads the article, page mode does not
-  const textLeft = box.left + px(style.paddingLeft);
-  const textRight = box.right - px(style.paddingRight);
-  // Content starts after the drawer rail, which pads the body
-  const areaLeft = px(getComputedStyle(document.body).paddingLeft);
-  const left = textLeft - inset;
-  const right = textRight + inset;
-  const room = left >= areaLeft + 4 && right <= window.innerWidth - 4;
-  if (!frame) {
-    if (!room) return;
-    frame = document.createElement("div");
-    frame.className = "reader-page-frame";
-    frame.setAttribute("aria-hidden", "true");
-    document.body.appendChild(frame);
-  }
-  frame.hidden = !room;
-  if (!room) return;
-  frame.style.left = `${left}px`;
-  frame.style.width = `${right - left}px`;
+// The chapter's name, from the running head (partials/topbar.html)
+function chapterName(): string {
+  return document.querySelector<HTMLElement>(".reader-running-head")?.dataset.chapter ?? "";
 }
 
+// The bottom bar in page mode: the chapter's name in the centre, and the
+// progress where there is room for it. One page: its number on the left
+// and the percentage on the right. Two pages side by side: each page's number
+// under its outer edge, as in a printed book, and the percentage beside the
+// chapter's name. A screen is one page turn but two pages, so pages are
+// counted one by one; the blank page after a chapter that ends on the left
+// (fillLastSpread) has no number.
 function updateProgressBar(): void {
   updateNavButtons();
-  updatePageFrame();
   const bar = document.querySelector<HTMLElement>(".reader-progress-bar");
   if (!bar) return;
   bar.hidden = !pagedActive;
   const article = pagedArticle();
   if (!pagedActive || !article) return;
-  const columns = parseInt(getComputedStyle(article).columnCount, 10) || 1;
-  if (columns < 2) {
-    delete bar.dataset.spread;
-    bar.style.paddingLeft = bar.style.paddingRight = "";
-    bar.removeAttribute("aria-label");
-    const percent = Math.round(((currentPage + 1) / pageCount) * 100);
-    bar.textContent = `Page ${currentPage + 1} of ${pageCount} · ${percent}%`;
-    return;
-  }
-  showSpreadProgress(bar, article, columns);
-}
 
-// Two pages side by side: each page's number under its outer edge and the
-// percentage between them. A screen is one page turn but two pages, so
-// pages are counted one by one; the blank page after a chapter that ends on
-// the left (fillLastSpread) has no number.
-function showSpreadProgress(bar: HTMLElement, article: HTMLElement, columns: number): void {
+  const columns = parseInt(getComputedStyle(article).columnCount, 10) || 1;
   const spacer = article.querySelector<HTMLElement>(":scope > .reader-page-spacer");
-  const blank = spacer && spacer.style.display !== "none" ? 1 : 0;
+  const blank = columns > 1 && spacer && spacer.style.display !== "none" ? 1 : 0;
   const total = Math.max(1, pageCount * columns - blank);
   const first = currentPage * columns + 1;
   const last = Math.min(first + columns - 1, total);
   const percent = Math.round((last / total) * 100);
-  const cell = (text: string): HTMLSpanElement => {
+  const spread = columns > 1;
+
+  const cell = (className: string, text: string): HTMLSpanElement => {
     const span = document.createElement("span");
+    span.className = className;
     span.textContent = text;
     return span;
   };
-  bar.dataset.spread = "true";
-  bar.replaceChildren(cell(String(first)), cell(`${percent}%`), cell(last > first ? String(last) : ""));
-  bar.setAttribute("aria-label", last > first
-    ? `Pages ${first} and ${last} of ${total}, ${percent}%`
-    : `Page ${first} of ${total}, ${percent}%`);
+  const middle = cell("reader-progress-middle", "");
+  const name = chapterName();
+  if (name) middle.append(cell("reader-progress-chapter", name));
+  if (spread) middle.append(cell("reader-progress-percent", `${name ? "· " : ""}${percent}%`));
+  bar.replaceChildren(
+    cell("reader-progress-start", String(first)),
+    middle,
+    cell("reader-progress-end", spread ? (last > first ? String(last) : "") : `${percent}%`));
+  const pages = last > first ? `Pages ${first} and ${last} of ${total}` : `Page ${first} of ${total}`;
+  bar.setAttribute("aria-label", `${name ? `${name}: ` : ""}${pages}, ${percent}%`);
 
-  // Line the numbers up with the text above, clear of the faint full screen
-  // Settings button in the bottom left corner
+  // Line the ends up with the text above, clear of the faint Settings
+  // button in the bottom left corner
   const barBox = bar.getBoundingClientRect();
   const textBox = article.getBoundingClientRect();
-  let left = Math.max(0, textBox.left - barBox.left);
-  const right = Math.max(0, barBox.right - textBox.right);
-  const settings = document.querySelector<HTMLElement>(".reader-fullscreen-settings");
+  const style = getComputedStyle(article);
+  const textLeft = textBox.left + (parseFloat(style.paddingLeft) || 0);
+  const textRight = textBox.right - (parseFloat(style.paddingRight) || 0);
+  let left = Math.max(0, textLeft - barBox.left);
+  let right = Math.max(0, barBox.right - textRight);
+  const settings = document.querySelector<HTMLElement>(".reader-corner-settings");
   if (settings && getComputedStyle(settings).display !== "none") {
     left = Math.max(left, settings.getBoundingClientRect().right - barBox.left + 8);
   }
-  bar.style.paddingLeft = `${left}px`;
-  bar.style.paddingRight = `${right}px`;
+  // The same on both sides, so the chapter's name stays centred
+  const inset = Math.max(left, right);
+  bar.style.paddingLeft = bar.style.paddingRight = `${inset}px`;
 }
 
 // ── Toolbar arrows ─────────────────────────────────────────────────────
@@ -313,7 +277,8 @@ function showPage(page: number, rememberAnchor = true, animate = false): void {
     detail: { page: currentPage + 1, pages: pageCount },
   }));
   // Last: the slide moves the page box on screen, so everything above must
-  // measure it first (the page edges would otherwise copy the offset)
+  // measure it first (the bottom bar, lined up with the text, would
+  // otherwise copy the offset)
   if (animate && currentPage !== previous) animatePageTurn(article, Math.sign(currentPage - previous));
 }
 
@@ -342,8 +307,9 @@ function relayout(): void {
     return;
   }
   if (!pagedActive) {
-    // Scroll mode: only the page edges follow layout changes
-    updatePageFrame();
+    // Scroll mode: only the toolbar's height, which the running head and the
+    // text's top margin follow
+    updateToolbarHeight();
     return;
   }
   updateToolbarHeight();
@@ -635,9 +601,9 @@ function initializeInput(article: HTMLElement): void {
 }
 
 // ── Full screen ────────────────────────────────────────────────────────
-// Full screen hides the drawer and toolbar on every page, leaving faint
-// menu, full screen, back and forward buttons and a faint Settings button
-// (and the progress bar in page mode). It works in page, book and scroll
+// Full screen hides the toolbar on every page, leaving faint menu, info,
+// full screen, back and forward buttons, the faint Settings button that
+// every page has (and the progress bar in page mode). It works in page, book and scroll
 // mode. Where the browser has a Fullscreen API it is used as well; elsewhere
 // (iPhone) the page is still made immersive. data-reader-fullscreen on <html>
 // drives the CSS.
@@ -760,10 +726,10 @@ function initializeFullscreen(): void {
     toggleFullscreen();
   });
 
-  // Faint Settings button, bottom left, shown only in full screen
+  // Faint Settings button, bottom left, on every page
   const settings = document.createElement("button");
   settings.type = "button";
-  settings.className = "reader-fullscreen-settings";
+  settings.className = "reader-corner-settings";
   settings.title = "Reading Settings";
   settings.setAttribute("aria-label", "Reading Settings");
   settings.innerHTML = iconMarkup("settings", "md-lit");
@@ -879,12 +845,8 @@ function initializeReaderMode(): void {
   } else {
     window.addEventListener("resize", relayout);
   }
-  // The page can move without changing size (window resize when wider than
-  // the page, drawer opening), so keep the page edges in place too
-  window.addEventListener("resize", updatePageFrame);
-  document.body.addEventListener("transitionend", updatePageFrame);
-  new MutationObserver(() => window.requestAnimationFrame(updatePageFrame))
-    .observe(document.documentElement, { attributes: true, attributeFilter: ["data-reader-navigation-open"] });
+  // The toolbar's height can change with the window when the page does not
+  window.addEventListener("resize", updateToolbarHeight);
   document.fonts?.ready.then(relayout);
 
   activatePage(true);

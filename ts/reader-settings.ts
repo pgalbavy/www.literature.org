@@ -33,7 +33,7 @@ const DEFAULTS: ReaderSettings = {
   theme: "system",
   resumeLastLocation: true,
   mode: "page",
-  bookMode: false,
+  bookMode: true,
 };
 const LEGACY_SIZES: { [key: string]: number } = { small: 14, medium: 16, large: 20 };
 const ALLOWED: { [key: string]: readonly string[] } = {
@@ -85,6 +85,13 @@ function setStatus(message: string): void {
   if (readerStatus) readerStatus.textContent = message;
 }
 
+// The bars and running head grow and shrink with the text at 40% of its
+// rate: 1 at 16pt (literature.css, --reader-ui-scale). head.html repeats this
+// before the first paint.
+function uiScale(size: number): number {
+  return Math.round((1 + ((size - 16) / 16) * 0.4) * 1000) / 1000;
+}
+
 function applySettings(): void {
   const root = document.documentElement;
   root.dataset.readerWidth = readerSettings.width;
@@ -94,6 +101,7 @@ function applySettings(): void {
   root.dataset.readerMode = readerSettings.mode;
   root.dataset.readerBookmode = String(readerSettings.bookMode);
   root.style.setProperty("--reader-font-size", `${readerSettings.size}pt`);
+  root.style.setProperty("--reader-ui-scale", String(uiScale(readerSettings.size)));
 }
 
 function loadSettings(): void {
@@ -177,14 +185,17 @@ function isPaged(): boolean {
 }
 
 // The area of the screen the text is read in: the page box in page mode,
-// otherwise the viewport below the toolbar.
+// otherwise the viewport below the toolbar and the running head that
+// hangs below it on chapters (partials/topbar.html).
 function readingBounds(): { top: number; bottom: number; left: number; right: number } {
   const article = readerArticle();
   if (isPaged() && article) {
     const box = article.getBoundingClientRect();
     return { top: box.top, bottom: box.bottom, left: box.left, right: box.right };
   }
-  const toolbarBottom = document.querySelector(".reader-toolbar")?.getBoundingClientRect().bottom ?? 0;
+  const toolbarBottom = Math.max(
+    document.querySelector(".reader-toolbar")?.getBoundingClientRect().bottom ?? 0,
+    document.querySelector(".reader-running-head")?.getBoundingClientRect().bottom ?? 0);
   return { top: Math.max(0, toolbarBottom), bottom: window.innerHeight, left: 0, right: window.innerWidth };
 }
 
@@ -208,9 +219,24 @@ function syncControls(): void {
   if (sizeValue) sizeValue.textContent = `${readerSettings.size} pt`;
   const sizeSlider = dialog.querySelector<HTMLInputElement>("#reader-settings-size");
   if (sizeSlider) sizeSlider.setAttribute("aria-valuetext", `${readerSettings.size} points`);
+  // Two pages side by side only applies in page mode
+  const bookMode = dialog.querySelector<HTMLInputElement>("[name=bookMode]");
+  if (bookMode) bookMode.disabled = readerSettings.mode !== "page";
 }
 
 // ── Dialog ─────────────────────────────────────────────────────────────
+
+// A row of the Settings grid: a label and a set of radio buttons drawn as
+// one joined bar of buttons. They stay real radios, so the arrow keys move
+// between them and syncControls() and the change handler treat them as such.
+function segmented(name: string, label: string, choices: [string, string, string][]): string {
+  const labelId = `reader-settings-${name}-label`;
+  return `
+      <span id="${labelId}">${label}</span>
+      <div class="reader-settings-segmented" role="radiogroup" aria-labelledby="${labelId}">${choices.map(([value, icon, text]) => `
+        <label><input type="radio" name="${name}" value="${value}"><span>${iconMarkup(icon)} ${text}</span></label>`).join("")}
+      </div>`;
+}
 
 function createDialog(): void {
   dialog = document.createElement("dialog");
@@ -223,60 +249,47 @@ function createDialog(): void {
         ${iconMarkup("close", "md-lit")}
       </button>
     </div>
-    <fieldset>
-      <legend>Reading width</legend>
-      <div class="reader-width-options">
-        <label><input type="radio" name="width" value="narrow">
-          ${iconMarkup("format_indent_decrease")} Narrow</label>
-        <label><input type="radio" name="width" value="normal">
-          ${iconMarkup("format_align_justify")} Normal</label>
-        <label><input type="radio" name="width" value="wide">
-          ${iconMarkup("format_indent_increase")} Wide</label>
+    <h3 class="reader-settings-group">Text</h3>
+    <div class="reader-settings-grid">
+      <label for="reader-settings-font">Font</label>
+      <select id="reader-settings-font" name="font">${FONT_CHOICES.map(([value, name, note, family]) => `
+        <option value="${value}" style="font-family: ${family}">${name}${note ? ` (${note})` : ""}</option>`).join("")}
+      </select>
+      <label for="reader-settings-size">Size</label>
+      <div class="reader-settings-size">
+        <button type="button" class="reader-settings-step" data-step="-1" aria-label="Smaller text">A</button>
+        <input id="reader-settings-size" name="size" type="range" min="${MIN_SIZE}" max="${MAX_SIZE}" step="1" value="16"
+          aria-describedby="reader-settings-size-value">
+        <button type="button" class="reader-settings-step reader-settings-step-up" data-step="1" aria-label="Larger text">A</button>
+        <output id="reader-settings-size-value" for="reader-settings-size">16 pt</output>
       </div>
-    </fieldset>
-    <fieldset>
-      <legend>Reading mode</legend>
-      <div class="reader-width-options">
-        <label><input type="radio" name="mode" value="page">
-          ${iconMarkup("import_contacts")} Page</label>
-        <label><input type="radio" name="mode" value="scroll">
-          ${iconMarkup("vertical_align_bottom")} Scroll</label>
-      </div>
-    </fieldset>
-    <label class="reader-settings-resume">
-      <input type="checkbox" name="bookMode">
-      In page mode, show two pages side by side on wide screens
-    </label>
-    <label class="reader-settings-field" for="reader-settings-font">Font</label>
-    <select id="reader-settings-font" name="font">${FONT_CHOICES.map(([value, name, note, family]) => `
-      <option value="${value}" style="font-family: ${family}">${name}${note ? ` (${note})` : ""}</option>`).join("")}
-    </select>
-    <label class="reader-settings-field" for="reader-settings-size">Font size
-      <output id="reader-settings-size-value" for="reader-settings-size">16 pt</output>
-    </label>
-    <input id="reader-settings-size" name="size" type="range" min="${MIN_SIZE}" max="${MAX_SIZE}" step="1" value="16"
-      list="reader-settings-size-ticks" aria-describedby="reader-settings-size-value reader-settings-size-limits">
-    <datalist id="reader-settings-size-ticks">
-      <option value="6"></option><option value="8"></option><option value="10"></option>
-      <option value="12"></option><option value="14"></option><option value="16"></option>
-      <option value="18"></option><option value="20"></option><option value="22"></option>
-      <option value="24"></option><option value="26"></option><option value="28"></option>
-      <option value="30"></option><option value="32"></option>
-    </datalist>
-    <div id="reader-settings-size-limits" class="reader-settings-size-limits" aria-hidden="true">
-      <span>${MIN_SIZE} pt</span><span>${MAX_SIZE} pt</span>
+      ${segmented("theme", "Theme", [
+        ["light", "wb_sunny", "Light"],
+        ["dark", "brightness_3", "Dark"],
+        ["system", "brightness_auto", "System"],
+      ])}
     </div>
-    <label class="reader-settings-field" for="reader-settings-theme">Theme</label>
-    <select id="reader-settings-theme" name="theme">
-      <option value="light">Light</option>
-      <option value="dark">Dark</option>
-      <option value="system">Follow browser / system</option>
-    </select>
-    <label class="reader-settings-resume">
+    <h3 class="reader-settings-group">Layout</h3>
+    <div class="reader-settings-grid">
+      ${segmented("width", "Width", [
+        ["narrow", "format_indent_decrease", "Narrow"],
+        ["normal", "format_align_justify", "Normal"],
+        ["wide", "format_indent_increase", "Wide"],
+      ])}
+      ${segmented("mode", "Mode", [
+        ["page", "import_contacts", "Page"],
+        ["scroll", "vertical_align_bottom", "Scroll"],
+      ])}
+      <label class="reader-settings-check reader-settings-book-mode">
+        <input type="checkbox" name="bookMode">
+        Two pages side by side on wide screens
+      </label>
+    </div>
+    <label class="reader-settings-check">
       <input type="checkbox" name="resumeLastLocation">
-      Return to your last reading location when opening the home page
+      Reopen my last reading place when I visit the home page
     </label>
-    <p class="reader-settings-privacy">Your reading settings and last reading location are stored only in this browser and are never sent to literature.org. <a href="#" class="reader-settings-reset-link">Reset to defaults</a>.</p>
+    <p class="reader-settings-privacy">Saved only in this browser, never sent to literature.org. <a href="#" class="reader-settings-reset-link">Reset to defaults</a></p>
     <p class="reader-settings-status" role="status" aria-live="polite"></p>
   `;
   document.body.appendChild(dialog);
@@ -285,6 +298,12 @@ function createDialog(): void {
 
   dialog.querySelector(".reader-settings-heading button")
     ?.addEventListener("click", () => dialog!.close());
+
+  dialog.querySelectorAll<HTMLButtonElement>(".reader-settings-step").forEach((button) => {
+    button.addEventListener("click", () => {
+      updateSettings({ size: clampSize(readerSettings.size + Number(button.dataset.step)) });
+    });
+  });
 
   dialog.querySelector(".reader-settings-reset-link")?.addEventListener("click", (event) => {
     event.preventDefault();

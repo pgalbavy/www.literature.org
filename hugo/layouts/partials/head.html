@@ -84,15 +84,6 @@
     // Lets the CSS hide controls that need the scripts (literature.css,
     // "Without JavaScript")
     document.documentElement.classList.add("js");
-    try {
-      // On narrow screens a chapter opens with the drawer closed (hugo-nav.ts)
-      var narrowChapter = window.matchMedia("(max-width: 640px)").matches &&
-        /^\/authors\/[^\/]+\/[^\/]+\/[^\/]+/.test(location.pathname);
-      document.documentElement.dataset.readerNavigationOpen =
-        String(sessionStorage.getItem("literatureReaderNavigationOpen") === "true" && !narrowChapter);
-    } catch (error) {
-      console.error("Could not read navigation state in this tab.", error);
-    }
     // The reader's font, theme and text size cover the whole page, so set
     // them before it is drawn; reader-settings.js checks and applies all
     // Settings later
@@ -109,9 +100,22 @@
       if (typeof saved.size === "number" && Math.min(Math.max(saved.size, 6), 32) === saved.size) {
         root.dataset.readerSize = String(saved.size);
         root.style.setProperty("--reader-font-size", saved.size + "pt");
+        // The bars follow at 40% of the rate (uiScale() in reader-settings.ts)
+        root.style.setProperty("--reader-ui-scale", String(1 + (saved.size - 16) / 16 * 0.4));
       }
     } catch (error) { /* reader-settings.js reports unreadable Settings */ }
   </script>
+  {{/* Installable as an app (Add to Home Screen), which opens at the home
+       page and so at the last reading place (reader-settings.ts); saved
+       books then work offline (sw.ts). Icons from tools/og-cards/app-icons.ts.
+       The theme colours match the toolbar, so the phone's status bar blends
+       with it. */}}
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/images/app/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/images/app/apple-touch-icon.png">
+  <meta name="apple-mobile-web-app-title" content="literature.org">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#25282a" media="(prefers-color-scheme: dark)">
   {{/* The font is otherwise only found after the CSS is parsed, and it is
        needed on every page. The URL must match the one in the CSS. Icons are
        SVG (partials/icon-sprite-url.html), so need no font. */}}

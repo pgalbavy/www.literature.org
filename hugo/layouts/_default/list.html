@@ -63,7 +63,11 @@
         {{ range .Pages.ByWeight }}
         <li>
           <a class="w3-bar-item litleft w3-button" href="{{ partial "href.html" .RelPermalink }}">
-            {{ if eq .Kind "section" }}{{ partial "icon.html" (dict "Name" (cond (eq .Section "authors") "person" "menu_book") "Class" "md-lit w3-margin-right") }}{{ end }}
+            {{/* Authors and books are both sections of "authors", so tell
+                 them apart by depth: /authors/<author>/ is an author,
+                 /authors/<author>/<book>/ a book */}}
+            {{ $isAuthor := and (eq .Section "authors") (eq (len (split (trim .RelPermalink "/") "/")) 2) }}
+            {{ if eq .Kind "section" }}{{ partial "icon.html" (dict "Name" (cond $isAuthor "person" "menu_book") "Class" "md-lit w3-margin-right") }}{{ end }}
             {{ .Title }}
           </a>
         </li>

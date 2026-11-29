@@ -1,7 +1,5 @@
-// hugo-nav.ts — Navigation drawer, swipe gestures, and session state for Hugo site
-// Compiled output: hugo/assets/js/hugo-nav.js
-
-const navigationStateKey = "literatureReaderNavigationOpen";
+// hugo-nav.ts — Navigation drawer, swipe gestures, toolbar menus and the
+// running head. Compiled output: hugo/assets/js/hugo-nav.js
 // Sent by page-loader.ts after it swaps another page into this one; the
 // scripts set up the new page's parts.
 const PAGE_LOADED_EVENT = "literature-page-loaded";
@@ -27,46 +25,20 @@ function initializeNavigationDrawer(): Sidebar | null {
     }
   });
 
-  // Sync toggle state on resize
-  const desktopRail = window.matchMedia("(min-width: 641px)");
-  const updateDrawerAccess = () => setNavigationToggleState(sidebar.dataset.open === "true");
-  if (desktopRail.addEventListener) {
-    desktopRail.addEventListener("change", updateDrawerAccess);
-  } else {
-    desktopRail.addListener(updateDrawerAccess);
-  }
-
-  // Initialize state
-  setNavigationToggleState(readNavigationToggleState() && !(narrowScreen() && showingChapter()));
+  // The drawer opens over the page, so every page starts with it closed
+  setNavigationToggleState(false);
   return sidebar;
-}
-
-function readNavigationToggleState(): boolean {
-  try {
-    return window.sessionStorage.getItem(navigationStateKey) === "true";
-  } catch (error) {
-    console.error("Could not read navigation state in this tab.", error);
-    return false;
-  }
 }
 
 function setNavigationToggleState(open: boolean): void {
   const sidebar = document.getElementById("sidebar") as Sidebar | null;
-  try {
-    window.sessionStorage.setItem(navigationStateKey, String(open));
-  } catch (error) {
-    console.error("Could not save navigation state in this tab.", error);
-  }
-
   if (sidebar) {
     sidebar.dataset.open = String(open);
-    const drawerInteractive = open || window.matchMedia("(min-width: 641px)").matches;
-    sidebar.setAttribute("aria-hidden", String(!drawerInteractive));
-    sidebar.inert = !drawerInteractive;
+    sidebar.setAttribute("aria-hidden", String(!open));
+    sidebar.inert = !open;
   }
 
   document.documentElement.dataset.readerNavigationOpen = String(open);
-  document.body.classList.toggle("reader-navigation-open", open);
 
   document.querySelectorAll(".reader-menu-toggle").forEach(toggle => {
     const btn = toggle as HTMLButtonElement;
@@ -76,26 +48,12 @@ function setNavigationToggleState(open: boolean): void {
   });
 }
 
-// A chapter of a book is showing (not the Contact page, which shares the
-// chapter layout)
-function showingChapter(): boolean {
-  const parts = window.location.pathname.split("/").filter(Boolean);
-  return parts.length >= 4 && parts[0] === "authors" &&
-    document.querySelector("body > article.reader-content") !== null;
-}
-
-// On narrow screens the open drawer covers the text, so it closes when a
-// chapter opens; on author, book and other pages it stays open for choosing
-function narrowScreen(): boolean {
-  return !window.matchMedia("(min-width: 641px)").matches;
-}
-
 // Public window globals for Hugo templates
 function w3_open(): void {
   const sidebar = initializeNavigationDrawer();
   if (!sidebar || sidebar.dataset.open === "true") return;
   setNavigationToggleState(true);
-  (document.querySelector(".reader-menu-toggle") as HTMLButtonElement)?.focus();
+  sidebar.querySelector<HTMLButtonElement>(".reader-drawer-close")?.focus();
 }
 
 function w3_close(): void {
@@ -282,8 +240,45 @@ function initializeCrumbLabels(): void {
   document.fonts?.ready.then(updateCrumbLabels);
 }
 
-// Info dialog (partials/info-dialog.html): opened by the info buttons in the
-// top bar and the drawer; the close button, Escape and a click on the
+// Running head (partials/topbar.html): "Author · Title" centred as one
+// line. When it does not fit (the title, which gives way first, is cut
+// short), the author is dropped and the title has the whole line
+// (literature.css, "Running head"). The head is replaced when a page loads
+// in place, so the observer moves to the new one.
+let runningHeadObserver: ResizeObserver | undefined;
+
+function fitRunningHead(): void {
+  const line = document.querySelector<HTMLElement>(".reader-running-head-line");
+  if (!line) return;
+  delete line.dataset.titleOnly;
+  const author = line.querySelector<HTMLElement>(".reader-running-author");
+  const book = line.querySelector<HTMLElement>(".reader-running-book");
+  if (!author || !book) return;
+  const clipped = (el: HTMLElement): boolean => el.scrollWidth > el.clientWidth + 1;
+  if (clipped(author) || clipped(book)) line.dataset.titleOnly = "true";
+}
+
+function observeRunningHead(): void {
+  const head = document.querySelector<HTMLElement>(".reader-running-head");
+  if (typeof ResizeObserver === "undefined") {
+    fitRunningHead();
+    return;
+  }
+  runningHeadObserver ??= new ResizeObserver(() => fitRunningHead());
+  runningHeadObserver.disconnect();
+  if (head) runningHeadObserver.observe(head);
+}
+
+function initializeRunningHead(): void {
+  observeRunningHead();
+  // Its text grows and shrinks with the reader's text size, its box does not
+  window.addEventListener("reader-settings-changed", () => window.requestAnimationFrame(fitRunningHead));
+  // Widths change once the web font arrives
+  document.fonts?.ready.then(fitRunningHead).catch(() => undefined);
+}
+
+// Info dialog (partials/info-dialog.html): opened by the info button in the
+// top bar; the close button, Escape and a click on the
 // backdrop close it, returning focus to the button that opened it. The
 // buttons and the dialog's contents are replaced when a page loads in place,
 // so clicks are matched as they happen rather than bound once.
@@ -327,11 +322,11 @@ document.addEventListener("DOMContentLoaded", () => {
   initializeCrumbLabels();
   initializeInfoDialog();
   // page-loader.ts swapped another page into this one
+  initializeRunningHead();
   window.addEventListener(PAGE_LOADED_EVENT, () => {
-    const sidebar = document.getElementById("sidebar") as Sidebar | null;
-    const open = sidebar?.dataset.open === "true" && !(narrowScreen() && showingChapter());
-    setNavigationToggleState(open);   // also updates the new menu button
+    setNavigationToggleState(false);   // also updates the new menu button
     bindCrumbMenus();
     observeCrumbToolbar();
+    observeRunningHead();
   });
 });

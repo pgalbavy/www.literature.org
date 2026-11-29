@@ -19,3 +19,11 @@
 # The service worker: always checked for a new version
 /sw.js
   Cache-Control: no-cache
+
+# The web app manifest and its icons (tools/og-cards/app-icons.ts)
+/manifest.webmanifest
+  Content-Type: application/manifest+json
+  Cache-Control: public, max-age=86400
+
+/images/app/*
+  Cache-Control: public, max-age=604800

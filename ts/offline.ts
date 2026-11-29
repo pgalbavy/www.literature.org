@@ -355,8 +355,13 @@ async function initializeSavedPage(): Promise<void> {
   if (!page) return;
   const list = page.querySelector<HTMLElement>(".reader-saved-list");
   const offlineNote = page.querySelector<HTMLElement>(".reader-saved-offline");
-  // Served by sw.ts for a page that was never saved
-  if (offlineNote) offlineNote.hidden = window.location.pathname === SAVED_BOOKS_PATH;
+  // Served by sw.ts offline for the home page, and for a page that was
+  // never saved
+  const path = window.location.pathname;
+  const atHome = path === "/" || path === "/index.html";
+  const homeNote = page.querySelector<HTMLElement>(".reader-saved-offline-home");
+  if (offlineNote) offlineNote.hidden = path === SAVED_BOOKS_PATH || atHome;
+  if (homeNote) homeNote.hidden = !atHome;
   if (!list) return;
 
   if (!offlineSupported()) {

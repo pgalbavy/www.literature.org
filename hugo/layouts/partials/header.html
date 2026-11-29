@@ -1,13 +1,13 @@
-{{/* The drawer. Usable as it is without JavaScript (the rail on wide
-     screens); hugo-nav.ts makes it inert while closed on narrow screens,
-     where it is off screen. One navigation landmark: the links. */}}
+{{/* The drawer: off screen until the menu button opens it over the page,
+     with a dimmed backdrop that closes it (hugo-nav.ts, which makes it
+     inert while closed). Without JavaScript it is a plain list of links
+     below the top bar. One navigation landmark: the links. */}}
+<div class="reader-drawer-scrim" onclick="w3_close()" aria-hidden="true"></div>
 <div id="sidebar" class="reader-drawer" data-open="false">
+    <button class="reader-drawer-close" type="button" onclick="w3_close()" title="Close navigation menu" aria-label="Close navigation menu">{{ partial "icon.html" (dict "Name" "close" "Class" "md-lit") }}</button>
     <nav id="sidebar-links" class="w3-bar-block w3-large" aria-label="Site navigation">
       <a class="w3-bar-item w3-button" href="/" aria-label="literature.org" title="literature.org" onclick="if(typeof window!=='undefined'&&window.__literatureHomeClick)window.__literatureHomeClick();">{{ partial "icon.html" (dict "Name" "home" "Class" "md-lit") }}<span class="reader-drawer-label">literature.org</span></a>
       <a class="w3-bar-item w3-button" href="/authors/" aria-label="Authors" title="Authors">{{ partial "icon.html" (dict "Name" "people" "Class" "md-lit") }}<span class="reader-drawer-label">Authors</span></a>
-      {{/* Search and Saved books need scripts (ts/search.ts, ts/offline.ts) */}}
-      <button class="w3-bar-item w3-button reader-search-toggle" type="button" aria-label="Search" title="Search (/)" aria-haspopup="dialog" aria-controls="reader-search">{{ partial "icon.html" (dict "Name" "search" "Class" "md-lit") }}<span class="reader-drawer-label">Search</span></button>
-      <a class="w3-bar-item w3-button reader-drawer-saved" href="/saved/" aria-label="Saved books" title="Saved books"{{ if eq .RelPermalink "/saved/" }} aria-current="page"{{ end }}>{{ partial "icon.html" (dict "Name" "offline_pin" "Class" "md-lit") }}<span class="reader-drawer-label">Saved books</span></a>
       {{ $parts := split (trim .RelPermalink "/") "/" }}
       {{ if and (eq .Section "authors") (ge (len $parts) 2) }}
         {{ $authorPage := .Site.GetPage (printf "/authors/%s" (index $parts 1)) }}
@@ -32,8 +32,12 @@
       {{ if and (eq .Section "authors") (ge (len $parts) 4) }}
       <span class="w3-bar-item litleft reader-drawer-crumb" aria-label="{{ .Title }}" title="{{ .Title }}" aria-current="page">{{ partial "icon.html" (dict "Name" "format_list_numbered" "Class" "md-lit") }}<span class="reader-drawer-label">{{ .Title }}</span></span>
       {{ end }}
-      <button class="w3-bar-item w3-button reader-info-toggle" type="button" title="Information" aria-label="Information" aria-haspopup="dialog" aria-controls="reader-info">{{ partial "icon.html" (dict "Name" "info_outline" "Class" "md-lit") }}<span class="reader-drawer-label">Information</span></button>
-      {{/* Bottom of the drawer: Contact, then the Reading Settings button that reader-settings.js appends */}}
+      {{/* Bottom of the drawer, tools rather than places: Search and Saved
+           books, Share (which reader-settings.js inserts before Contact),
+           Contact, then the Reading Settings button it appends */}}
+      {{/* Search and Saved books need scripts (ts/search.ts, ts/offline.ts) */}}
+      <button class="w3-bar-item w3-button reader-search-toggle" type="button" aria-label="Search" title="Search (/)" aria-haspopup="dialog" aria-controls="reader-search">{{ partial "icon.html" (dict "Name" "search" "Class" "md-lit") }}<span class="reader-drawer-label">Search</span></button>
+      <a class="w3-bar-item w3-button reader-drawer-saved" href="/saved/" aria-label="Saved books" title="Saved books"{{ if eq .RelPermalink "/saved/" }} aria-current="page"{{ end }}>{{ partial "icon.html" (dict "Name" "offline_pin" "Class" "md-lit") }}<span class="reader-drawer-label">Saved books</span></a>
       <a class="w3-bar-item w3-button reader-drawer-contact" href="/contact/" aria-label="Contact literature.org" title="Contact literature.org"{{ if eq .RelPermalink "/contact/" }} aria-current="page"{{ end }}>{{ partial "icon.html" (dict "Name" "mail" "Class" "md-lit") }}<span class="reader-drawer-label">Contact</span></a>
     </nav>
 </div>
