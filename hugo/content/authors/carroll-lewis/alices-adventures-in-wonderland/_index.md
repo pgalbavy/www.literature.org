@@ -7,4 +7,7 @@ params:
   cmdline:
     - "convtext"
     - "http://www.gutenberg.org/files/11/11-0.txt"
+# Verse in the text is set in italics (literature.css, "Italic verse")
+cascade:
+  italic_verse: true
 ---

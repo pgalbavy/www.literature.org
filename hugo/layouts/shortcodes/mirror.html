@@ -1,0 +1,7 @@
+{{- /* Text printed as in a looking-glass, flipped left to right
+       (literature.css, "Mirror writing"). Use the {{% %}} form so the
+       inner text is rendered as Markdown:
+         {{% mirror %}} ... {{% /mirror %}} */ -}}
+<div class="reader-mirror">
+{{ .Inner }}
+</div>

@@ -2,6 +2,16 @@
 
 What has been added to, removed from, or corrected in the published works, newest first. Add an entry whenever a book is published, withdrawn or its text is changed. Links are site paths.
 
+## 29 November 2026
+
+### Looking-glass writing
+
+- [*Through the Looking-Glass*](/authors/carroll-lewis/through-the-looking-glass/chapter-01.html) by Lewis CARROLL: in Chapter 1, the first sight of "Jabberwocky" (its title and first stanza, as Alice first finds it in the Looking-glass book) is now shown in mirror writing, as in the original edition. The text itself is unchanged, so it can still be selected, searched and read aloud.
+
+### Poems in italics
+
+- [*Alice's Adventures in Wonderland*](/authors/carroll-lewis/alices-adventures-in-wonderland/), [*Through the Looking-Glass*](/authors/carroll-lewis/through-the-looking-glass/) and [*Sylvie and Bruno*](/authors/carroll-lewis/sylvie-and-bruno/) by Lewis CARROLL: the poems and songs in the text are now set in italics, with any emphasis inside them in roman. *The Hunting of the Snark*, a poem throughout, is unchanged.
+
 ## 28 November 2026
 
 ### Corrected chapter addresses

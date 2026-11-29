@@ -244,6 +244,50 @@ article.reader-content p[id^="reader-paragraph-"] {
 	scroll-margin-top: calc(3.5rem + var(--reader-head-space));
 }
 
+/* ── Italic verse ──────────────────────────────────────
+ * Books whose front matter sets italic_verse (cascaded from the book's
+ * _index.md) set the poems in their text in italics: paragraphs with
+ * broken lines, or verse as found by reader-settings.js. Emphasis inside
+ * a poem turns back to roman.
+ */
+article.reader-italic-verse :is(p.reader-verse, p:has(> br)) {
+	font-style: italic;
+}
+
+article.reader-italic-verse :is(p.reader-verse, p:has(> br)) :is(em, i) {
+	font-style: normal;
+}
+
+/* ── How to use (content/help.md) ───────────────────────
+ * Icons in the text as they appear on the buttons, and keys as keycaps
+ */
+.reader-text-icon {
+	font-size: 1.2em;
+	vertical-align: -0.2em;
+}
+
+.reader-help li {
+	margin-bottom: 0.3rem;
+}
+
+.reader-help kbd {
+	padding: 0 0.3em;
+	border: 1px solid rgb(128 128 128 / 50%);
+	border-radius: 0.25em;
+	font-family: inherit;
+	font-size: 0.85em;
+}
+
+/* ── Mirror writing ────────────────────────────────────
+ * Text printed as in a looking-glass (shortcodes/mirror.html): the first
+ * sight of "Jabberwocky" in Through the Looking-Glass, chapter 1. Only the
+ * drawing is flipped, so it is still selected, searched and read aloud
+ * the right way round.
+ */
+article.reader-content .reader-mirror {
+	transform: scaleX(-1);
+}
+
 article li {
 	overflow-wrap: anywhere;
 }
@@ -257,6 +301,7 @@ article .reader-bar-item.litleft {
 
 .home-authors-list-link,
 .home-welcome a[href^="/authors/"]:not([href="/authors/"]),
+.home-welcome a[href="/help/"],
 .home-welcome a[href="/contact/"] {
 	font-style: italic;
 	text-decoration: none;

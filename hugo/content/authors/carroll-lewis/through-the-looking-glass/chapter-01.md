@@ -84,12 +84,16 @@ There was a book lying near Alice on the table, and while she sat watching the W
 
 It was like this.
 
+{{% mirror %}}
+
 JABBERWOCKY
 
 Twas brillig, and the slithy toves  
 Did gyre and gimble in the wabe;  
 All mimsy were the borogoves,  
 And the mome raths outgrabe.
+
+{{% /mirror %}}
 
 She puzzled over this for some time, but at last a bright thought struck her. 'Why, it's a Looking-glass book, of course! And if I hold it up to a glass, the words will all go the right way again."
 
