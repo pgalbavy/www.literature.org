@@ -155,57 +155,12 @@ article {
 	font-size: clamp(14px, 4vw, 22px);
 }
 
-.w3-bar-item.lit {
-	white-space: nowrap;
-	text-overflow: ellipsis;
-	overflow-x: hidden;
-	text-align: right;
-	float: none;
-	font-size: clamp(20px, 4vw, 28px);
-}
-
 .w3-bar-item.litleft {
 	white-space: nowrap;
 	text-overflow: ellipsis;
 	overflow-x: hidden;
 	text-align: left;
 	float: none;
-}
-
-body.hide {
-	display: none;
-}
-
-body.reveal {
-	display: initial;
-}
-
-div.lit-narrow, a.lit-narrow {
-	padding-left: 4px !important;
-	padding-right: 4px !important;
-}
-
-.poem {
-	margin: auto;
-	text-align: center;
-	font-size: clamp(14px, 3.5vw, 22px);
-}
-
-.poem span+p:first-letter {
-	float: left;
-	font-size: 200%;
-	line-height: 1;
-	margin: 2px 5px 0 0;
-}
-
-.poem p:first-line {
-	font-variant: small-caps;
-	letter-spacing: 1px;
-}
-
-/* Quoted passages in the books; not the Info dialog's sections */
-article section, .quote {
-	font-style: italic;
 }
 
 @media print {
@@ -237,9 +192,7 @@ article .w3-bar-item.litleft {
 	white-space: normal;
 }
 
-.home-author-link,
 .home-authors-list-link,
-.home-contact-link,
 .home-welcome a[href^="/authors/"]:not([href="/authors/"]),
 .home-welcome a[href="/contact/"] {
 	font-style: italic;
@@ -585,10 +538,9 @@ body > article:not(.reader-content) .icon.md-lit {
 	/* The top bar is slimmer: smaller icons, and buttons 40px across */
 	--bar-icon: calc(clamp(20px, 17px + 0.3vw, 24px) * var(--reader-ui-scale));
 	--bar-target: max(calc(40px * var(--reader-ui-scale)), calc(var(--bar-icon) + 16px));
-	/* The drawer on narrow screens, icons only: one button wide, plus a
-	   little air. Also where the icons sit in the wider drawer. */
-	--reader-drawer-collapsed-width: calc(var(--ui-target) + 0.5rem);
-	--reader-content-offset: 0px;
+	/* One button wide, plus a little air: where the drawer's icons sit,
+	   under its close button */
+	--reader-drawer-button: calc(var(--ui-target) + 0.5rem);
 }
 
 :root[data-reader-theme="dark"] {
@@ -606,16 +558,6 @@ body > article:not(.reader-content) .icon.md-lit {
 		--reader-surface: #25282a;
 		--reader-text: #eee;
 		--reader-accent-text: #26a69a;
-	}
-}
-
-@media (prefers-color-scheme: light) {
-	:root[data-reader-theme="system"] {
-		color-scheme: light;
-		--reader-page: #fff;
-		--reader-surface: #fff;
-		--reader-text: #222;
-		--reader-accent-text: #00796b;
 	}
 }
 
@@ -647,10 +589,6 @@ body {
 .reader-toolbar::before,
 .reader-toolbar::after {
 	display: none;
-}
-
-header.w3-top {
-	overflow: visible;
 }
 
 .reader-toolbar > .w3-bar-item {
@@ -773,14 +711,6 @@ header.w3-top {
 	padding: 0;
 }
 
-.reader-toolbar-actions > .reader-page-counter {
-	display: inline-flex !important;
-	flex: 0 0 auto;
-	width: auto;
-	height: auto;
-	padding: 0 4px !important;
-}
-
 /* Only the menu button is coloured; the buttons on the right are plain
    icons in the text colour, so they do not draw the eye from the page */
 .reader-toolbar .reader-menu-toggle,
@@ -818,18 +748,6 @@ header.w3-top {
 	opacity: 0.3;
 }
 
-.reader-share-status {
-	position: absolute;
-	width: 1px;
-	height: 1px;
-	padding: 0;
-	margin: -1px;
-	overflow: hidden;
-	clip: rect(0, 0, 0, 0);
-	white-space: nowrap;
-	border: 0;
-}
-
 .reader-menu-toggle {
 	display: inline-flex;
 	align-items: center;
@@ -841,7 +759,6 @@ header.w3-top {
 	box-sizing: border-box;
 	line-height: 1;
 }
-
 
 .reader-menu-toggle .icon.md-lit {
 	font-size: var(--ui-icon);
@@ -916,12 +833,6 @@ header.w3-top {
 
 .reader-crumb--current {
 	font-weight: 600;
-}
-
-.reader-page-counter {
-	font-size: clamp(14px, 2.5vw, 18px) !important;
-	padding-right: 4px !important;
-	padding-left: 4px !important;
 }
 
 .reader-crumb-menu {
@@ -1040,7 +951,6 @@ header.w3-top {
 	transition: transform 220ms ease, visibility 0s linear 220ms;
 }
 
-#sidebar[data-open="true"],
 html[data-reader-navigation-open="true"] #sidebar {
 	visibility: visible;
 	transform: translateX(0);
@@ -1067,7 +977,7 @@ html[data-reader-navigation-open="true"] .reader-drawer-scrim {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
-	width: var(--reader-drawer-collapsed-width);
+	width: var(--reader-drawer-button);
 	height: var(--ui-target);
 	padding: 0;
 	border: 0;
@@ -1100,10 +1010,9 @@ html[data-reader-navigation-open="true"] .reader-drawer-scrim {
 	color: var(--reader-text);
 }
 
-/* Each icon sits under the close button, whether the drawer is icons
-   only (narrow screens) or has labels beside them */
+/* Each icon sits under the close button, its label beside it */
 #sidebar-links .w3-bar-item {
-	--reader-drawer-inset: calc((var(--reader-drawer-collapsed-width) - var(--ui-icon)) / 2);
+	--reader-drawer-inset: calc((var(--reader-drawer-button) - var(--ui-icon)) / 2);
 	display: flex;
 	align-items: center;
 	gap: 0.75rem;
@@ -1122,14 +1031,9 @@ html[data-reader-navigation-open="true"] .reader-drawer-scrim {
 }
 
 .reader-drawer-label {
-	display: none;
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
-}
-
-#sidebar-links .reader-drawer-crumb[aria-current="page"] {
-	display: none;
 }
 
 /* The places (home, authors, the author, book and chapter) at the top of
@@ -1137,34 +1041,6 @@ html[data-reader-navigation-open="true"] .reader-drawer-scrim {
    Settings) together at the bottom */
 #sidebar-links .reader-search-toggle {
 	margin-top: auto;
-}
-
-@media (max-width: 640px) {
-	:root {
-		--reader-drawer-width: var(--reader-drawer-collapsed-width);
-	}
-
-	#sidebar {
-		width: var(--reader-drawer-width) !important;
-		border-radius: 0;
-	}
-
-	#sidebar-links .w3-bar-item {
-		justify-content: center;
-		padding-right: 0;
-		padding-left: 0;
-	}
-}
-
-/* Wider screens: labels beside the icons */
-@media (min-width: 641px) {
-	#sidebar-links .reader-drawer-label {
-		display: inline;
-	}
-
-	#sidebar-links .reader-drawer-crumb[aria-current="page"] {
-		display: flex;
-	}
 }
 
 /* A dot between crumbs, never before the first (on a chapter the chapter
@@ -1236,14 +1112,8 @@ html[data-reader-navigation-open="true"] .reader-drawer-scrim {
 	display: none;
 }
 
-@media (max-width: 480px) {
-	.reader-toolbar-actions .reader-page-counter {
-		display: none !important;
-	}
-}
-
 /* ── Authors A–Z index ─────────────────────────────────
- * A quiet column of initials beside the drawer on the authors list. Letters
+ * A quiet column of initials at the left edge of the authors list. Letters
  * shrink with the screen height; on short screens only every other letter
  * is shown (each still jumps to its own initial).
  */
@@ -1260,7 +1130,7 @@ article.reader-alpha-page li[id^="letter-"] {
 	top: calc(var(--reader-toolbar-height) + 0.5rem);
 	/* clear of the Settings button in the corner below */
 	bottom: calc(var(--reader-progress-height) + 1rem);
-	left: calc(var(--reader-content-offset) + 0.25rem);
+	left: 0.25rem;
 	z-index: 15;
 	display: flex;
 	align-items: center;
@@ -1432,7 +1302,7 @@ html[data-reader-paged="true"] article.reader-content {
 	position: fixed;
 	top: var(--reader-toolbar-height);
 	bottom: calc(var(--reader-progress-height) + env(safe-area-inset-bottom, 0px));
-	left: calc(var(--reader-content-offset) + 1rem);
+	left: 1rem;
 	right: 1rem;
 	width: auto;
 	margin: 0 auto;
@@ -1511,7 +1381,7 @@ html[data-reader-paged="true"] body {
 	/* The outer insets match half the column gap, so the outer margins are
 	   never narrower than the space either side of the centre rule */
 	html[data-reader-paged="true"][data-reader-bookmode="true"] article.reader-content {
-		left: calc(var(--reader-content-offset) + 2rem);
+		left: 2rem;
 		right: 2rem;
 		column-count: 2;
 		column-gap: 4rem;
@@ -1533,7 +1403,7 @@ html[data-reader-paged="true"] body {
 	position: fixed;
 	right: 0;
 	bottom: 0;
-	left: var(--reader-content-offset);
+	left: 0;
 	z-index: 20;
 	display: grid;
 	grid-template-columns: minmax(5.5em, 1fr) minmax(0, max-content) minmax(5.5em, 1fr);
@@ -1660,8 +1530,7 @@ html:not([data-reader-paged="true"]) body {
  * Works in every reading mode.
  */
 
-html[data-reader-fullscreen="true"] .reader-breadcrumbs,
-html[data-reader-fullscreen="true"] .reader-page-counter {
+html[data-reader-fullscreen="true"] .reader-breadcrumbs {
 	display: none !important;
 }
 
@@ -1676,7 +1545,6 @@ html[data-reader-fullscreen="true"] .reader-toolbar {
 	justify-content: space-between;
 	padding-top: env(safe-area-inset-top, 0px);
 	background: transparent !important;
-	box-shadow: none;
 	pointer-events: none;
 }
 
@@ -1737,9 +1605,12 @@ html[data-reader-fullscreen="true"]:not([data-reader-paged="true"]) body {
 
 /* ── Accessibility ─────────────────────────────────────
  * Read by screen readers but not shown: page headings whose text the top
- * bar already shows, and "Skip to the text" until it is focused */
+ * bar already shows, status messages, "Skip to the text" until it is
+ * focused, and the chapter heading in page mode, where the bottom bar names
+ * the chapter */
 .reader-visually-hidden,
-.reader-skip-link:not(:focus) {
+.reader-skip-link:not(:focus),
+html[data-reader-paged="true"] .reader-chapter-title {
 	position: absolute !important;
 	width: 1px !important;
 	height: 1px !important;
@@ -1751,21 +1622,8 @@ html[data-reader-fullscreen="true"]:not([data-reader-paged="true"]) body {
 	border: 0 !important;
 }
 
-/* The chapter's name shows in the toolbar on wider screens, and in the
-   bottom bar in page mode, so the heading above the text is for screen
-   readers only there; it shows only in scroll mode on narrow screens */
-html[data-reader-paged="true"] .reader-chapter-title {
-	position: absolute;
-	width: 1px;
-	height: 1px;
-	margin: -1px;
-	padding: 0;
-	overflow: hidden;
-	clip-path: inset(50%);
-	white-space: nowrap;
-	border: 0;
-}
-
+/* On wider screens the toolbar names the chapter too, so the heading shows
+   only in scroll mode on narrow screens */
 @media (min-width: 601px) {
 	.reader-chapter-title {
 		position: absolute;
@@ -1877,10 +1735,6 @@ html:not(.js) #sidebar-links {
 
 html:not(.js) #sidebar-links .w3-bar-item {
 	width: auto;
-}
-
-html:not(.js) #sidebar-links .reader-drawer-label {
-	display: inline;
 }
 
 /* ── Book tools ────────────────────────────────────────
@@ -2098,7 +1952,7 @@ html:not(.js) #sidebar-links .reader-drawer-label {
 }
 
 
-
+/* Full screen is for reading: no Search button in its top row */
 html[data-reader-fullscreen="true"] .reader-toolbar-actions > .reader-search-toggle {
 	display: none;
 }

@@ -18,8 +18,6 @@ function iconMarkup(name, className = "") {
 const STORAGE_KEY = "literature.org.readerSettings";
 const LAST_LOCATION_KEY = "literature.org.lastReadingLocation";
 const HOME_VISITED_KEY = "literature.org.home-visited";
-const SETTINGS_EVENT = "reader-settings-changed";
-const PAGE_EVENT = "reader-page-changed";
 const MIN_SIZE = 6;
 const MAX_SIZE = 32;
 const DEFAULTS = {
@@ -140,7 +138,7 @@ function updateSettings(changes, message = "Settings saved in this browser.") {
     applySettings();
     syncControls();
     saveSettings(message);
-    window.dispatchEvent(new CustomEvent(SETTINGS_EVENT, {
+    window.dispatchEvent(new CustomEvent(READER_SETTINGS_EVENT, {
         detail: { settings: { ...readerSettings }, changed },
     }));
     if (changed.includes("resumeLastLocation"))
@@ -153,7 +151,7 @@ function resetSettings() {
     applySettings();
     syncControls();
     saveSettings("Reading Settings reset to defaults.");
-    window.dispatchEvent(new CustomEvent(SETTINGS_EVENT, {
+    window.dispatchEvent(new CustomEvent(READER_SETTINGS_EVENT, {
         detail: { settings: { ...readerSettings }, changed },
     }));
     initializeLastLocation();
@@ -466,7 +464,7 @@ function initializeLastLocation(atLoad = false) {
         window.requestAnimationFrame(saveVisibleParagraph);
     };
     window.addEventListener("scroll", scheduleSave, { passive: true });
-    window.addEventListener(PAGE_EVENT, scheduleSave);
+    window.addEventListener(READER_PAGE_EVENT, scheduleSave);
     window.addEventListener("pagehide", saveVisibleParagraph);
     scheduleSave();
 }
@@ -504,7 +502,7 @@ function initializeShareButton(drawer) {
     button.setAttribute("aria-label", target.label);
     button.innerHTML = `${iconMarkup("share", "md-lit")}<span class="reader-drawer-label">${target.label}</span>`;
     const statusEl = document.createElement("span");
-    statusEl.className = "reader-share-status";
+    statusEl.className = "reader-visually-hidden";
     statusEl.setAttribute("role", "status");
     statusEl.setAttribute("aria-live", "polite");
     const contact = menu.querySelector(".reader-drawer-contact");

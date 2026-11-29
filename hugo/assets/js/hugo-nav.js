@@ -4,6 +4,11 @@
 // Sent by page-loader.ts after it swaps another page into this one; the
 // scripts set up the new page's parts.
 const PAGE_LOADED_EVENT = "literature-page-loaded";
+// Sent by reader-settings.ts when the reader changes a setting, and by
+// reader-mode.ts when a page turns. The scripts share one global scope and
+// this one loads first, so the names are defined here for all of them.
+const READER_SETTINGS_EVENT = "reader-settings-changed";
+const READER_PAGE_EVENT = "reader-page-changed";
 function initializeNavigationDrawer() {
     const sidebar = document.getElementById("sidebar");
     if (!sidebar || sidebar.dataset.drawerInitialized)
@@ -264,7 +269,7 @@ function observeRunningHead() {
 function initializeRunningHead() {
     observeRunningHead();
     // Its text grows and shrinks with the reader's text size, its box does not
-    window.addEventListener("reader-settings-changed", () => window.requestAnimationFrame(fitRunningHead));
+    window.addEventListener(READER_SETTINGS_EVENT, () => window.requestAnimationFrame(fitRunningHead));
     // Widths change once the web font arrives
     document.fonts?.ready.then(fitRunningHead).catch(() => undefined);
 }

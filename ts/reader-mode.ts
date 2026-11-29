@@ -11,8 +11,6 @@
 
 // ── Constants ──────────────────────────────────────────────────────────
 
-const READER_SETTINGS_EVENT = "reader-settings-changed";
-const READER_PAGE_EVENT = "reader-page-changed";
 const OPEN_AT_END_KEY = "literature.org.openAtEnd";
 const FULLSCREEN_KEY = "literature.org.fullscreen";   // per tab, for a reload on a phone
 const MARGIN_ZONE = 0.1;        // fraction of the text width that turns the page on a click or tap
