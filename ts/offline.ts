@@ -289,7 +289,7 @@ let saving: AbortController | undefined;
 function toolButton(className: string, icon: string, label: string): HTMLButtonElement {
   const button = document.createElement("button");
   button.type = "button";
-  button.className = `w3-button reader-book-tool ${className}`;
+  button.className = `reader-button reader-book-tool ${className}`;
   button.innerHTML = `${iconMarkup(icon, "md-lit")}<span></span>`;
   button.querySelector("span")!.textContent = label;
   return button;

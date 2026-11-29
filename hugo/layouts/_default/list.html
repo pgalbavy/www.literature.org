@@ -14,11 +14,11 @@
   {{ partial "topbar.html" (dict "Title" .Title "Page" .) }}
 {{ end }}
 {{ $authorsList := eq .RelPermalink "/authors/" }}
-<article id="reader-main" class="w3-container w3-justify{{ if $authorsList }} reader-alpha-page{{ end }}" role="main">
-  <div class="w3-card-4">
+<article id="reader-main" class="reader-container reader-justify{{ if $authorsList }} reader-alpha-page{{ end }}" role="main">
+  <div class="reader-card">
     {{ if eq .RelPermalink "/" }}
       <h1 class="reader-visually-hidden">Welcome to literature.org</h1>
-      <div class="w3-container home-welcome">{{ .Content }}</div>
+      <div class="reader-container home-welcome">{{ .Content }}</div>
     {{ else if $authorsList }}
       {{/* Authors by surname: the capitalised word(s) of the title, e.g.
            "Anne BRONTË" or "Archie P. MCKISHNIE", then by full name */}}
@@ -41,12 +41,12 @@
           {{ end }}
         </ol>
       </nav>
-      <ul class="w3-bar-block w3-ul w3-border w3-hoverable">
+      <ul class="reader-list">
         {{ $previous := "" }}
         {{ range $rows }}
         <li{{ if ne .letter $previous }} id="letter-{{ .letter }}"{{ end }}>
-          <a class="w3-bar-item litleft w3-button" href="{{ .page.RelPermalink }}">
-            {{ partial "icon.html" (dict "Name" "person" "Class" "md-lit w3-margin-right") }}
+          <a class="reader-bar-item litleft reader-button" href="{{ .page.RelPermalink }}">
+            {{ partial "icon.html" (dict "Name" "person" "Class" "md-lit") }}
             {{ .page.Title }}
           </a>
         </li>
@@ -59,15 +59,15 @@
       {{ $parts := split (trim .RelPermalink "/") "/" }}
       {{ $isBook := and (eq .Section "authors") (eq (len $parts) 3) }}
       {{ if $isBook }}{{ partial "book-tools.html" . }}{{ end }}
-      <ul class="w3-bar-block w3-ul w3-border w3-hoverable{{ if $isBook }} reader-chapter-list{{ end }}">
+      <ul class="reader-list{{ if $isBook }} reader-chapter-list{{ end }}">
         {{ range .Pages.ByWeight }}
         <li>
-          <a class="w3-bar-item litleft w3-button" href="{{ partial "href.html" .RelPermalink }}">
+          <a class="reader-bar-item litleft reader-button" href="{{ partial "href.html" .RelPermalink }}">
             {{/* Authors and books are both sections of "authors", so tell
                  them apart by depth: /authors/<author>/ is an author,
                  /authors/<author>/<book>/ a book */}}
             {{ $isAuthor := and (eq .Section "authors") (eq (len (split (trim .RelPermalink "/") "/")) 2) }}
-            {{ if eq .Kind "section" }}{{ partial "icon.html" (dict "Name" (cond $isAuthor "person" "menu_book") "Class" "md-lit w3-margin-right") }}{{ end }}
+            {{ if eq .Kind "section" }}{{ partial "icon.html" (dict "Name" (cond $isAuthor "person" "menu_book") "Class" "md-lit") }}{{ end }}
             {{ .Title }}
           </a>
         </li>

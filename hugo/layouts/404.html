@@ -3,9 +3,9 @@
      app and answers every missing address with the home page. */}}
 {{ define "main" }}
 {{ partial "topbar.html" (dict "Title" .Title "Page" .) }}
-<article id="reader-main" class="w3-container w3-justify" role="main">
-  <div class="w3-card-4">
-    <div class="w3-container home-welcome">
+<article id="reader-main" class="reader-container reader-justify" role="main">
+  <div class="reader-card">
+    <div class="reader-container home-welcome">
       <h1 class="reader-visually-hidden">Page not found</h1>
       <p>Sorry, there is no page at this address. It may have been mistyped, or the page may have moved: some books have been corrected and reorganised.</p>
       <p class="reader-not-found-suggestion" hidden></p>

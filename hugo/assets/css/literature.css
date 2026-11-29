@@ -143,7 +143,7 @@
 	fill: currentColor;
 }
 
-li, .w3-button {
+li, .reader-button {
 	font-size: clamp(20px, 4vw, 28px);
 }
 
@@ -155,7 +155,7 @@ article {
 	font-size: clamp(14px, 4vw, 22px);
 }
 
-.w3-bar-item.litleft {
+.reader-bar-item.litleft {
 	white-space: nowrap;
 	text-overflow: ellipsis;
 	overflow-x: hidden;
@@ -248,7 +248,7 @@ article li {
 	overflow-wrap: anywhere;
 }
 
-article .w3-bar-item.litleft {
+article .reader-bar-item.litleft {
 	overflow-x: visible;
 	overflow-wrap: anywhere;
 	text-overflow: clip;
@@ -335,7 +335,7 @@ body > article:not(.reader-content) li {
 	font-size: 1.1em;
 }
 
-body > article:not(.reader-content) li :is(.w3-button, .w3-bar-item) {
+body > article:not(.reader-content) li :is(.reader-button, .reader-bar-item) {
 	font-size: 1em;
 }
 
@@ -649,12 +649,7 @@ body {
 	--ui-target: var(--bar-target);
 }
 
-.reader-toolbar::before,
-.reader-toolbar::after {
-	display: none;
-}
-
-.reader-toolbar > .w3-bar-item {
+.reader-toolbar > .reader-bar-item {
 	float: none;
 	flex: 0 0 auto;
 	padding: 8px;
@@ -763,7 +758,7 @@ body {
 	gap: 0.1rem;
 }
 
-.reader-toolbar-actions > .w3-bar-item {
+.reader-toolbar-actions > .reader-bar-item {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
@@ -796,7 +791,7 @@ body {
 	color: var(--reader-text) !important;
 }
 
-.reader-toolbar .reader-nav-button:not(.w3-disabled):hover {
+.reader-toolbar .reader-nav-button:not(.reader-disabled):hover {
 	background-color: rgb(128 128 128 / 22%) !important;
 	color: var(--reader-text) !important;
 }
@@ -807,11 +802,14 @@ body {
 	outline-offset: 2px;
 }
 
-.reader-toolbar .reader-nav-button.w3-disabled {
+.reader-toolbar .reader-nav-button.reader-disabled {
 	opacity: 0.3;
 }
 
-.reader-menu-toggle {
+/* Two classes, to outrank ".reader-toolbar > .reader-bar-item" above: as a
+   block, the icon would sit on the text's baseline and drift off centre as
+   the bar scales with the text size */
+.reader-toolbar .reader-menu-toggle {
 	display: inline-flex;
 	align-items: center;
 	justify-content: center;
@@ -819,6 +817,7 @@ body {
 	width: var(--ui-target);
 	height: var(--ui-target);
 	min-height: var(--ui-target);
+	padding: 0;
 	box-sizing: border-box;
 	line-height: 1;
 }
@@ -1065,6 +1064,7 @@ html[data-reader-navigation-open="true"] .reader-drawer-scrim {
 #sidebar-links {
 	display: flex;
 	flex-direction: column;
+	font-size: 18px;
 	height: 100%;
 	overflow-y: auto;
 	/* clear of the close button above */
@@ -1074,7 +1074,7 @@ html[data-reader-navigation-open="true"] .reader-drawer-scrim {
 }
 
 /* Each icon sits under the close button, its label beside it */
-#sidebar-links .w3-bar-item {
+#sidebar-links .reader-bar-item {
 	--reader-drawer-inset: calc((var(--reader-drawer-button) - var(--ui-icon)) / 2);
 	display: flex;
 	align-items: center;
@@ -1660,18 +1660,18 @@ html[data-reader-fullscreen="true"] .reader-toolbar .reader-nav-button {
 	transition: opacity 150ms ease, background-color 150ms ease;
 }
 
-html[data-reader-fullscreen="true"] .reader-toolbar .reader-nav-button.w3-disabled {
+html[data-reader-fullscreen="true"] .reader-toolbar .reader-nav-button.reader-disabled {
 	opacity: 0.1;
 }
 
 html[data-reader-fullscreen="true"] .reader-toolbar .reader-menu-toggle:focus-visible,
-html[data-reader-fullscreen="true"] .reader-toolbar .reader-nav-button:not(.w3-disabled):focus-visible {
+html[data-reader-fullscreen="true"] .reader-toolbar .reader-nav-button:not(.reader-disabled):focus-visible {
 	opacity: 0.9;
 }
 
 @media (hover: hover) {
 	html[data-reader-fullscreen="true"] .reader-toolbar .reader-menu-toggle:hover,
-	html[data-reader-fullscreen="true"] .reader-toolbar .reader-nav-button:not(.w3-disabled):hover {
+	html[data-reader-fullscreen="true"] .reader-toolbar .reader-nav-button:not(.reader-disabled):hover {
 		background: rgb(128 128 128 / 15%) !important;
 		color: var(--reader-text) !important;
 		opacity: 0.9;
@@ -1746,11 +1746,11 @@ body > article h1[tabindex="-1"]:focus {
 	outline: none;
 }
 
-/* Keyboard focus. w3.css removes the outline from every .w3-bar-item,
+/* Keyboard focus. base.css removes the outline from every .reader-bar-item,
    which covers the drawer links and the lists on the author, book and
    Authors pages; put one back for the keyboard (not for clicks) */
-#sidebar-links .w3-bar-item:focus-visible,
-article .w3-bar-item:focus-visible {
+#sidebar-links .reader-bar-item:focus-visible,
+article .reader-bar-item:focus-visible {
 	outline: 2px solid currentColor;
 	outline-offset: -2px;
 }
@@ -1775,14 +1775,14 @@ article .w3-bar-item:focus-visible {
 	color: #fff !important;
 }
 
-.reader-toolbar--titled .reader-nav-button:not(.w3-disabled):hover,
+.reader-toolbar--titled .reader-nav-button:not(.reader-disabled):hover,
 .reader-toolbar--titled a.reader-breadcrumb-item:hover,
 .reader-toolbar--titled .reader-crumb-menu summary:hover {
 	background-color: rgb(255 255 255 / 18%) !important;
 	color: #fff !important;
 }
 
-.reader-toolbar--titled .reader-nav-button.w3-disabled {
+.reader-toolbar--titled .reader-nav-button.reader-disabled {
 	opacity: 0.45;
 }
 
@@ -1819,7 +1819,7 @@ html:not(.js) #sidebar-links {
 	padding: 0.25rem 0;
 }
 
-html:not(.js) #sidebar-links .w3-bar-item {
+html:not(.js) #sidebar-links .reader-bar-item {
 	width: auto;
 }
 

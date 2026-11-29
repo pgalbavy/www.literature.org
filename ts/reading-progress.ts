@@ -458,7 +458,7 @@ function placeEntry(place: BookPlace, where: string, when: string, linkTitle: st
   if (place.words) line("reader-reading-words", quoted(place.words));
 
   const contents = document.createElement("a");
-  contents.className = "w3-button reader-book-tool reader-tool-compact";
+  contents.className = "reader-button reader-book-tool reader-tool-compact";
   contents.href = place.book;
   contents.innerHTML = `${iconMarkup("format_list_numbered", "md-lit")}<span>Chapters</span>`;
   contents.title = `Chapters of ${place.title}`;

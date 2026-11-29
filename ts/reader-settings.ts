@@ -275,7 +275,7 @@ function createDialog(): void {
   dialog.innerHTML = `
     <div class="reader-settings-heading">
       <h2 id="reader-settings-title">Reading Settings</h2>
-      <button class="w3-button" type="button" aria-label="Close reading Settings">
+      <button class="reader-button" type="button" aria-label="Close reading Settings">
         ${iconMarkup("close", "md-lit")}
       </button>
     </div>
@@ -425,7 +425,7 @@ function addSettingsButton(drawer: HTMLElement): void {
   if (drawer.querySelector(".reader-settings-button")) return;
   const menu = drawer.querySelector("#sidebar-links") || drawer;
   const button = document.createElement("button");
-  button.className = "w3-bar-item w3-button reader-settings-button";
+  button.className = "reader-bar-item reader-button reader-settings-button";
   button.type = "button";
   button.title = "Reading Settings";
   button.setAttribute("aria-label", "Reading Settings");
@@ -535,7 +535,7 @@ function initializeShareButton(drawer: HTMLElement): void {
   const target = shareTarget();
 
   const button = document.createElement("button");
-  button.className = "w3-bar-item w3-button reader-share-button";
+  button.className = "reader-bar-item reader-button reader-share-button";
   button.type = "button";
   button.title = target.label;
   button.setAttribute("aria-label", target.label);

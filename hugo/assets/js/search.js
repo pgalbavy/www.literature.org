@@ -182,7 +182,7 @@ function createSearchDialog() {
     dialog.innerHTML = `
     <div class="reader-settings-heading">
       <h2 id="reader-search-title">Search</h2>
-      <button class="w3-button reader-search-close" type="button" aria-label="Close">${iconMarkup("close", "md-lit")}</button>
+      <button class="reader-button reader-search-close" type="button" aria-label="Close">${iconMarkup("close", "md-lit")}</button>
     </div>
     <form class="reader-search-form" role="search">
       <label class="reader-visually-hidden" for="reader-search-input">Search for authors, books and chapters</label>

@@ -269,7 +269,7 @@ let saving;
 function toolButton(className, icon, label) {
     const button = document.createElement("button");
     button.type = "button";
-    button.className = `w3-button reader-book-tool ${className}`;
+    button.className = `reader-button reader-book-tool ${className}`;
     button.innerHTML = `${iconMarkup(icon, "md-lit")}<span></span>`;
     button.querySelector("span").textContent = label;
     return button;

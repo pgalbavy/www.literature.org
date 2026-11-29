@@ -3,7 +3,7 @@
 {{ $sectionParts := split (trim .RelPermalink "/") "/" }}
 {{/* Chapter arrows on chapters only, not on Contact */}}
 {{ partial "topbar.html" (dict "Title" .Title "Page" . "ShowNavigation" (and (eq .Section "authors") (ge (len $sectionParts) 4))) }}
-<article id="reader-main" class="w3-container w3-justify reader-content" role="main">
+<article id="reader-main" class="reader-container reader-justify reader-content" role="main">
   {{/* Shown on narrow screens; on wider ones the toolbar shows the title,
        so the heading is there only for screen readers (literature.css) */}}
   {{ $parts := split (trim .RelPermalink "/") "/" }}

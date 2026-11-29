@@ -183,7 +183,7 @@ function setNavButton(button: HTMLElement | null, label: string, enabled: boolea
   button.setAttribute("aria-label", label);
   if (button.tagName === "A") return;
   // A disabled span from the template: make it a working button in page mode
-  button.classList.toggle("w3-disabled", !enabled);
+  button.classList.toggle("reader-disabled", !enabled);
   button.setAttribute("aria-disabled", String(!enabled));
   if (enabled) {
     button.setAttribute("role", "button");
