@@ -177,6 +177,69 @@ article.reader-content {
 	touch-action: pan-y;
 }
 
+/* ── Bookmark spots ────────────────────────────────────
+ * On chapters every paragraph opens with an empty span (reader-settings.js)
+ * that is its first-line indent; clicking or tapping it bookmarks the
+ * paragraph (reading-progress.js). It shows a faint ribbon on hover, and a
+ * filled one in the accent colour on a bookmarked paragraph. Verse (lines
+ * broken, or opening with spaces) is inset as a whole instead, with the
+ * spot hanging in the inset, so its lines stay aligned. Inside the text
+ * rather than in the margin: in page mode the text is cut off at the page
+ * edges, so a mark in the margin would not show.
+ */
+:root {
+	--reader-spot-width: 1.4em;
+}
+
+article.reader-content .reader-bookmark-spot {
+	position: relative;
+	display: inline-block;
+	width: var(--reader-spot-width);
+	height: 0.8em;
+	vertical-align: -0.05em;
+	cursor: pointer;
+	-webkit-tap-highlight-color: transparent;
+}
+
+/* The ribbon */
+.reader-bookmark-spot::before {
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: 0.5em;
+	height: 100%;
+	background: transparent;
+	clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 72%, 0 100%);
+	content: "";
+	transition: background-color 150ms ease;
+}
+
+/* A larger area to tap than the spot itself */
+.reader-bookmark-spot::after {
+	position: absolute;
+	inset: -0.5em -0.3em;
+	content: "";
+}
+
+/* The hint on hover; not straight after a click (reading-progress.js) */
+@media (hover: hover) {
+	.reader-bookmark-spot:not(.reader-spot-clicked):hover::before {
+		background: rgb(128 128 128 / 45%);
+	}
+}
+
+p.reader-bookmarked > .reader-bookmark-spot::before {
+	background: var(--reader-accent-text);
+}
+
+article.reader-content p.reader-verse {
+	padding-left: var(--reader-spot-width);
+}
+
+p.reader-verse > .reader-bookmark-spot {
+	margin-left: calc(-1 * var(--reader-spot-width));
+}
+
 article.reader-content p[id^="reader-paragraph-"] {
 	scroll-margin-top: calc(3.5rem + var(--reader-head-space));
 }
@@ -1455,16 +1518,14 @@ html[data-reader-paged="true"] body {
 	flex: none;
 }
 
-/* ── Corner buttons ────────────────────────────────────
- * Faint grey icons that brighten on hover or focus: Settings in the bottom
- * left on every page (reader-mode.js), and on chapters the bookmark ribbon
- * in the bottom right (reading-progress.js), filled while a bookmarked
- * paragraph is on screen. In page mode they sit in the bottom bar, which
- * leaves them room; elsewhere they are lifted off the window edge. Their
- * background is the page's, so text scrolling under them does not show
- * through the icons.
+/* ── Settings corner button ────────────────────────────
+ * On every page (reader-mode.js), bottom left: a faint grey Settings icon
+ * that brightens on hover or focus. In page mode it sits in the bottom
+ * bar, which leaves it room; elsewhere it is lifted off the window edge.
+ * Its background is the page's, so text scrolling under it does not show
+ * through the icon.
  */
-:is(.reader-corner-settings, .reader-corner-bookmark) {
+.reader-corner-settings {
 	position: fixed;
 	bottom: calc(0.5rem + env(safe-area-inset-bottom, 0px));
 	left: calc(0.25rem + env(safe-area-inset-left, 0px));
@@ -1484,53 +1545,38 @@ html[data-reader-paged="true"] body {
 	transition: background-color 150ms ease;
 }
 
-.reader-corner-bookmark {
-	right: calc(0.25rem + env(safe-area-inset-right, 0px));
-	left: auto;
-}
-
-/* display: inline-flex above would otherwise show it on other pages */
-.reader-corner-bookmark[hidden] {
-	display: none;
-}
-
-html[data-reader-paged="true"] :is(.reader-corner-settings, .reader-corner-bookmark) {
+html[data-reader-paged="true"] .reader-corner-settings {
 	bottom: env(safe-area-inset-bottom, 0px);
 }
 
-:is(.reader-corner-settings, .reader-corner-bookmark) .icon {
+.reader-corner-settings .icon {
 	font-size: calc(20px * var(--reader-ui-scale));
 	opacity: 0.5;   /* 3:1 against the page in both themes (WCAG 1.4.11) */
 	transition: opacity 150ms ease;
 }
 
-:is(.reader-corner-settings, .reader-corner-bookmark):focus-visible {
+.reader-corner-settings:focus-visible {
 	outline: 2px solid currentColor;
 	outline-offset: -2px;
 }
 
-:is(.reader-corner-settings, .reader-corner-bookmark):focus-visible .icon {
+.reader-corner-settings:focus-visible .icon {
 	opacity: 0.9;
 }
 
 @media (hover: hover) {
-	:is(.reader-corner-settings, .reader-corner-bookmark):hover {
+	.reader-corner-settings:hover {
 		background: color-mix(in srgb, var(--reader-page) 85%, rgb(128 128 128));
 	}
 
-	:is(.reader-corner-settings, .reader-corner-bookmark):hover .icon {
+	.reader-corner-settings:hover .icon {
 		opacity: 0.9;
 	}
 }
 
-/* A bookmark on screen: the filled ribbon in the accent colour */
-.reader-corner-bookmark[aria-pressed="true"] .icon {
-	color: var(--reader-accent-text);
-	opacity: 0.9;
-}
-
-/* "Bookmark added" / "Bookmark removed", briefly, above the ribbon */
-.reader-corner-status {
+/* "Bookmark added" / "Bookmark removed", briefly, bottom right
+   (reading-progress.js) */
+.reader-bookmark-status {
 	position: fixed;
 	right: calc(0.5rem + env(safe-area-inset-right, 0px));
 	bottom: calc(var(--reader-progress-height) + 0.75rem + env(safe-area-inset-bottom, 0px));
@@ -1545,7 +1591,7 @@ html[data-reader-paged="true"] :is(.reader-corner-settings, .reader-corner-bookm
 	pointer-events: none;
 }
 
-.reader-corner-status:empty {
+.reader-bookmark-status:empty {
 	display: none;
 }
 
@@ -1556,8 +1602,8 @@ html:not([data-reader-paged="true"]) body {
 
 @media print {
 	.reader-corner-settings,
-	.reader-corner-bookmark,
-	.reader-corner-status {
+	.reader-bookmark-status,
+	.reader-bookmark-spot {
 		display: none;
 	}
 }

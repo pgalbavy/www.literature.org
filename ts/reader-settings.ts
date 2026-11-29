@@ -168,12 +168,28 @@ function resetSettings(): void {
 }
 
 // Give every paragraph a stable id so a location can be saved and shared.
+// On chapters every paragraph also opens with a bookmark spot: an empty
+// span that is the first-line indent of prose, and that reading-progress.ts
+// turns into a bookmark when clicked. Verse (lines broken, or opening with
+// spaces) is inset as a whole instead, with the spot in the inset, so its
+// lines stay aligned (literature.css, "Bookmark spots"). Both are in place
+// before page mode measures its pages (reader-mode.ts, activatePage()).
 function ensureParagraphIds(): HTMLParagraphElement[] {
   const article = readerArticle();
   if (!article) return [];
+  const chapter = document.querySelector(".reader-running-head") !== null;
   const paragraphs = [...article.querySelectorAll<HTMLParagraphElement>("p")];
   paragraphs.forEach((paragraph, index) => {
     if (!paragraph.id) paragraph.id = `reader-paragraph-${index + 1}`;
+    if (!chapter || (paragraph.firstChild as Element | null)?.classList?.contains("reader-bookmark-spot")) return;
+    if (paragraph.querySelector("br") || /^[\s\u00a0]/.test(paragraph.textContent ?? "")) {
+      paragraph.classList.add("reader-verse");
+    }
+    const spot = document.createElement("span");
+    spot.className = "reader-bookmark-spot";
+    spot.setAttribute("aria-hidden", "true");
+    spot.title = "Bookmark this paragraph";
+    paragraph.prepend(spot);
   });
   return paragraphs;
 }

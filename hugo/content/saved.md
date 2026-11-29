@@ -18,7 +18,7 @@ noindex: true
 <section class="reader-mybooks-section" aria-labelledby="reader-bookmarks-title">
 <h2 id="reader-bookmarks-title">Bookmarks</h2>
 <div class="reader-bookmark-list" data-bookmark-list>
-<p class="reader-saved-empty">Bookmarks you add while reading appear here. To add one, tap the ribbon in the bottom right corner of a chapter, or press B.</p>
+<p class="reader-saved-empty">Bookmarks you add while reading appear here. To add one, click or tap the indent at the start of a paragraph, or press B.</p>
 </div>
 </section>
 <section class="reader-mybooks-section" aria-labelledby="reader-saved-title">

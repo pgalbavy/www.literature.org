@@ -415,7 +415,7 @@ function goToChapter(href, openAtEnd = false) {
 }
 function isInteractive(target) {
     return target instanceof Element &&
-        target.closest("a, button, input, select, textarea, summary, [contenteditable]") !== null;
+        target.closest("a, button, input, select, textarea, summary, [contenteditable], .reader-bookmark-spot") !== null;
 }
 // Which page-turn zone, if any, a point is in: left of the text (or its first
 // strip) turns back, right of it turns forward. The toolbar, drawer,

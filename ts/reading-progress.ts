@@ -9,10 +9,11 @@
 // "Continue reading" link above the chapter list, and the chapter being
 // read is marked in the list.
 //
-// Bookmarks are paragraphs the reader marks with the ribbon in the bottom
-// right corner of a chapter (or the B key): one tap adds a bookmark at the
-// paragraph at the top of the page, and the ribbon fills in while a
-// bookmarked paragraph is on screen; tapping it then removes that bookmark.
+// Bookmarks are paragraphs the reader marks by clicking or tapping the
+// paragraph's bookmark spot: its first-line indent, or the inset beside
+// verse (reader-settings.ts adds the spots). A bookmarked paragraph's spot
+// shows a filled ribbon, and a click on it removes the bookmark. The B key
+// does the same for the paragraph at the top of the page.
 //
 // The My books page (content/saved.md) lists every book being read and
 // every bookmark. Everything stays in this browser (localStorage), like the
@@ -184,7 +185,7 @@ function recordProgress(): void {
   writeProgress(store);
 }
 
-// After a scroll or a page turn: the reading place, and the ribbon
+// After a scroll or a page turn: the reading place
 let recordPending = false;
 function scheduleRecord(): void {
   if (recordPending) return;
@@ -192,13 +193,11 @@ function scheduleRecord(): void {
   window.requestAnimationFrame(() => {
     recordPending = false;
     recordProgress();
-    updateBookmarkButton();
   });
 }
 
 // ── Bookmarks, on chapters ─────────────────────────────────────────────
 
-let bookmarkButton: HTMLButtonElement | undefined;
 let bookmarkStatus: HTMLElement | undefined;
 let bookmarkStatusTimer: number | undefined;
 
@@ -208,20 +207,6 @@ function bookmarksOnScreen(): Bookmark[] {
   return readBookmarks().filter(mark => samePath(mark.chapter, window.location.pathname) && onScreen.has(mark.paragraph));
 }
 
-function updateBookmarkButton(): void {
-  if (!bookmarkButton) return;
-  bookmarkButton.hidden = !chapterShowing();
-  if (bookmarkButton.hidden) return;
-  const marked = bookmarksOnScreen().length > 0;
-  const label = marked ? "Remove the bookmark on this page" : "Add a bookmark here";
-  bookmarkButton.title = `${label} (B)`;
-  bookmarkButton.setAttribute("aria-label", label);
-  bookmarkButton.setAttribute("aria-pressed", String(marked));
-  const sprite = document.documentElement.dataset.iconSprite ?? "";
-  bookmarkButton.querySelector(".icon use")
-    ?.setAttribute("href", `${sprite}#icon-${marked ? "bookmark" : "bookmark_border"}`);
-}
-
 function announceBookmark(message: string): void {
   if (!bookmarkStatus) return;
   bookmarkStatus.textContent = message;
@@ -229,52 +214,97 @@ function announceBookmark(message: string): void {
   bookmarkStatusTimer = window.setTimeout(() => { if (bookmarkStatus) bookmarkStatus.textContent = ""; }, 2000);
 }
 
-// One tap: remove the bookmarks on screen if there are any, otherwise add
-// one at the paragraph at the top of the page
-function toggleBookmark(): void {
-  const marks = bookmarksOnScreen();
-  if (marks.length > 0) {
-    const onScreen = (mark: Bookmark): boolean => marks.some(other => samePlace(other, mark));
-    writeBookmarks(readBookmarks().filter(mark => !onScreen(mark)));
-    announceBookmark("Bookmark removed");
-  } else {
-    const place = placeOf(window.literatureReader?.visibleParagraph());
-    if (!place) return;
-    writeBookmarks([...readBookmarks(), { ...place, chapterIndex: chapterPosition().index, added: new Date().toISOString() }]);
-    // A bookmark replaces the same place in Continue reading; the next page
-    // turn records a new one (recordProgress() skips the place it has
-    // already recorded)
-    const progress = readProgress()[place.book];
-    if (progress && samePlace(progress, place)) forgetProgress(place.book);
-    announceBookmark("Bookmark added");
-  }
-  updateBookmarkButton();
+function addBookmark(place: BookPlace): void {
+  writeBookmarks([...readBookmarks(), { ...place, chapterIndex: chapterPosition().index, added: new Date().toISOString() }]);
+  // A bookmark replaces the same place in Continue reading; the next page
+  // turn records a new one (recordProgress() skips the place it has
+  // already recorded)
+  const progress = readProgress()[place.book];
+  if (progress && samePlace(progress, place)) forgetProgress(place.book);
+  announceBookmark("Bookmark added");
+}
+
+function removeBookmarks(marks: Bookmark[]): void {
+  writeBookmarks(readBookmarks().filter(mark => !marks.some(other => samePlace(other, mark))));
+  announceBookmark(marks.length > 1 ? "Bookmarks removed" : "Bookmark removed");
+}
+
+function bookmarksChanged(): void {
+  markBookmarks();
   showBookmarkList();
 }
 
-// The faint ribbon in the bottom right corner (literature.css, mirroring
-// Settings in the bottom left), and the brief message beside it
-function initializeBookmarkButton(): void {
-  bookmarkButton = document.createElement("button");
-  bookmarkButton.type = "button";
-  bookmarkButton.className = "reader-corner-bookmark";
-  bookmarkButton.hidden = true;
-  bookmarkButton.innerHTML = iconMarkup("bookmark_border", "md-lit");
-  bookmarkButton.addEventListener("click", toggleBookmark);
+// A click on a paragraph's bookmark spot (its first-line indent, or the
+// inset beside verse; reader-settings.ts): bookmark it, or remove its
+// bookmark
+function toggleParagraphBookmark(paragraph: HTMLParagraphElement): void {
+  const place = placeOf(paragraph);
+  if (!place) return;
+  const existing = readBookmarks().filter(mark => samePlace(mark, place));
+  if (existing.length > 0) removeBookmarks(existing);
+  else addBookmark(place);
+  bookmarksChanged();
+}
+
+// The B key: remove the bookmarks on screen if there are any, otherwise add
+// one at the paragraph at the top of the page
+function toggleBookmarkOnScreen(): void {
+  const marks = bookmarksOnScreen();
+  if (marks.length > 0) {
+    removeBookmarks(marks);
+  } else {
+    const place = placeOf(window.literatureReader?.visibleParagraph());
+    if (!place) return;
+    addBookmark(place);
+  }
+  bookmarksChanged();
+}
+
+// The spots' clicks, the B key, and the brief "Bookmark added" message
+// (bottom right, literature.css). The paragraphs are replaced when a page
+// loads in place, so clicks are matched as they happen.
+function initializeBookmarks(): void {
   bookmarkStatus = document.createElement("span");
-  bookmarkStatus.className = "reader-corner-status";
+  bookmarkStatus.className = "reader-bookmark-status";
   bookmarkStatus.setAttribute("role", "status");
-  document.body.append(bookmarkButton, bookmarkStatus);
+  document.body.append(bookmarkStatus);
+
+  document.addEventListener("click", (event: MouseEvent) => {
+    const spot = event.target instanceof Element ? event.target.closest(".reader-bookmark-spot") : null;
+    const paragraph = spot?.parentElement;
+    if (!spot || !(paragraph instanceof HTMLParagraphElement)) return;
+    event.preventDefault();
+    toggleParagraphBookmark(paragraph);
+    // No hover hint until the pointer leaves, so a removed bookmark looks
+    // removed straight away
+    spot.classList.add("reader-spot-clicked");
+    spot.addEventListener("mouseleave", () => spot.classList.remove("reader-spot-clicked"), { once: true });
+  });
 
   document.addEventListener("keydown", (event: KeyboardEvent) => {
     if (event.key !== "b" && event.key !== "B") return;
     if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
-    if (!bookmarkButton || bookmarkButton.hidden || document.querySelector("dialog[open]")) return;
+    if (!chapterShowing() || document.querySelector("dialog[open]")) return;
     const target = event.target as HTMLElement | null;
     if (target?.closest("input, textarea, select, [contenteditable]")) return;
     event.preventDefault();
-    toggleBookmark();
+    toggleBookmarkOnScreen();
   });
+}
+
+// The bookmarked paragraphs of the chapter showing: their spots show a
+// filled ribbon. Only the colour changes, so the pages keep their layout.
+function markBookmarks(): void {
+  if (!chapterShowing()) return;
+  const marked = new Set(readBookmarks()
+    .filter(mark => samePath(mark.chapter, window.location.pathname)).map(mark => mark.paragraph));
+  for (const paragraph of window.literatureReader?.ensureParagraphIds() ?? []) {
+    const bookmarked = marked.has(paragraph.id);
+    if (paragraph.classList.contains("reader-bookmarked") === bookmarked) continue;
+    paragraph.classList.toggle("reader-bookmarked", bookmarked);
+    const spot = paragraph.querySelector<HTMLElement>(":scope > .reader-bookmark-spot");
+    if (spot) spot.title = bookmarked ? "Remove this bookmark" : "Bookmark this paragraph";
+  }
 }
 
 // ── The book's contents page ───────────────────────────────────────────
@@ -475,7 +505,7 @@ function showBookmarkList(): void {
   if (!container) return;
   const bookmarks = readBookmarks();
   if (bookmarks.length === 0) {
-    container.replaceChildren(emptyNote("Bookmarks you add while reading appear here. To add one, tap the ribbon in the bottom right corner of a chapter, or press B."));
+    container.replaceChildren(emptyNote("Bookmarks you add while reading appear here. To add one, click or tap the indent at the start of a paragraph, or press B."));
     return;
   }
 
@@ -502,14 +532,14 @@ function showBookmarkList(): void {
 // ── Start ──────────────────────────────────────────────────────────────
 
 function showProgress(): void {
+  markBookmarks();
   showBookProgress();
   showReadingList();
   showBookmarkList();
-  updateBookmarkButton();
 }
 
 function initializeReadingProgress(): void {
-  initializeBookmarkButton();
+  initializeBookmarks();
   // Listeners on the window: pages load in place (page-loader.ts), and
   // recordProgress() checks that a chapter is showing
   window.addEventListener("scroll", scheduleRecord, { passive: true });
