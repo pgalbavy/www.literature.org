@@ -1946,10 +1946,27 @@ html:not(.js) #sidebar-links .reader-drawer-label {
 	padding: 0.5rem 16px 1rem;
 }
 
-.reader-saved-offline {
+.reader-saved-offline,
+.reader-saved-offline-home {
 	padding: 0.75rem 1rem;
 	border-left: 4px solid var(--reader-accent);
 	background: rgb(128 128 128 / 12%);
+}
+
+/* How to install the site as an app and read offline: below the list */
+.reader-saved-help {
+	margin-top: 2rem;
+	padding-top: 1rem;
+	border-top: 1px solid rgb(128 128 128 / 30%);
+}
+
+.reader-saved-help h2 {
+	margin: 0 0 0.5rem;
+	font-size: 1.25em;
+}
+
+.reader-saved-help li {
+	margin-bottom: 0.5rem;
 }
 
 .reader-saved-books {
