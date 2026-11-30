@@ -182,6 +182,13 @@ function ensureParagraphIds(): HTMLParagraphElement[] {
   paragraphs.forEach((paragraph, index) => {
     if (!paragraph.id) paragraph.id = `reader-paragraph-${index + 1}`;
     if (!chapter || (paragraph.firstChild as Element | null)?.classList?.contains("reader-bookmark-spot")) return;
+    // A paragraph that is only a picture (books from readers' files,
+    // import.ts): no indent to bookmark it by, and the picture centred
+    // (literature.css)
+    if (!(paragraph.textContent ?? "").trim() && paragraph.querySelector("img")) {
+      paragraph.classList.add("reader-picture");
+      return;
+    }
     if (paragraph.querySelector("br") || /^[\s\u00a0]/.test(paragraph.textContent ?? "")) {
       paragraph.classList.add("reader-verse");
     }
@@ -528,10 +535,13 @@ function shareTarget(): { label: string; chapter: boolean } {
   return { label: "Share this page", chapter: false };
 }
 
-// In the drawer, just above Contact, on every page
+// In the drawer, just above Contact, on every page but those of a book
+// from the reader's own device (/local/, import.ts): they are only in this
+// browser, so a link to one would lead nowhere
 function initializeShareButton(drawer: HTMLElement): void {
   const menu = drawer.querySelector("#sidebar-links") || drawer;
   if (menu.querySelector(".reader-share-button")) return;
+  if (window.location.pathname.startsWith("/local/")) return;
   const target = shareTarget();
 
   const button = document.createElement("button");

@@ -14,7 +14,7 @@ description: "A short guide to reading on literature.org: finding books, turning
 
 ## Reading
 
-- {{< icon "import_contacts" >}} **Page mode** (the default). To turn the page:
+- {{< icon "import_contacts" >}} **Page mode** (the default), for chapters; other pages, such as this one, scroll. To turn the page:
   - {{< icon "arrow_back" >}} {{< icon "arrow_forward" >}} the arrows at the top
   - tap or click in the margins, or swipe
   - <kbd>←</kbd> <kbd>→</kbd>, <kbd>Space</kbd>, <kbd>Page Up</kbd> / <kbd>Page Down</kbd>; <kbd>Home</kbd> / <kbd>End</kbd> for the first or last page
@@ -33,7 +33,8 @@ description: "A short guide to reading on literature.org: finding books, turning
 
 ## Your books
 
-- {{< icon "local_library" >}} [**My books**](/saved/), in the menu: the books you are reading, your bookmarks, and books saved for offline reading
+- {{< icon "local_library" >}} [**My books**](/saved/), in the menu: one list of the books you are reading, have bookmarked, saved for offline reading or opened from your own files, with an icon for each
+- {{< icon "upload_file" >}} **Read your own files**: on My books, choose **Open a book file…** for an EPUB, MOBI (older Kindle), FB2, HTML or text file without copy protection, or drop one on any page but a chapter (or share one to the installed app on Android). Books in any language work, including Hebrew and Arabic, which read right to left. It stays on your device, marked "Your file" and in a different colour, and is never part of literature.org
 - {{< icon "bookmark_border" >}} **Bookmark** a paragraph: click or tap the indent at its start (or press <kbd>B</kbd>)
 - {{< icon "share" >}} **Share** the page, or the exact paragraph you are reading, from the menu
 

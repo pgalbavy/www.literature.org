@@ -1,6 +1,6 @@
 ---
 title: "My books"
-description: "The books you are reading, your bookmarks, and the books saved in this browser for reading offline."
+description: "The books you are reading, have bookmarked or have saved in this browser for reading offline, in one list."
 sitemap:
   disable: true
 noindex: true
@@ -9,24 +9,19 @@ noindex: true
 <div class="reader-saved" data-saved-books>
 <p class="reader-saved-offline" hidden>You are offline, and that page has not been saved in this browser. The books saved here can be read without a connection.</p>
 <p class="reader-saved-offline-home" hidden>You are offline. The books saved in this browser can be read without a connection.</p>
-<section class="reader-mybooks-section" aria-labelledby="reader-reading-title">
-<h2 id="reader-reading-title">Continue reading</h2>
-<div class="reader-reading-list" data-reading-list>
-<p class="reader-saved-empty">Books you read appear here.</p>
+<p class="reader-shelf-key"><span>{{< icon "import_contacts" >}} Where you are reading</span> <span>{{< icon "bookmark" >}} Bookmark</span> <span>{{< icon "offline_pin" >}} Saved for offline reading</span> <span>{{< icon "upload_file" >}} Your file</span></p>
+<div class="reader-import" data-import hidden>
+<button type="button" class="reader-button reader-book-tool reader-import-button">{{< icon "upload_file" >}}<span>Open a book file…</span></button>
+<input type="file" accept=".epub,.mobi,.prc,.pdb,.fb2,.fbz,.zip,.txt,.html,.htm,.xhtml,application/epub+zip,application/x-mobipocket-ebook,text/plain,text/html" multiple hidden>
+<p class="reader-import-help">Read your own EPUB, MOBI, FB2, HTML or text files here, if they have no copy protection (DRM). They stay on this device: nothing is uploaded.</p>
+<p class="reader-import-status" role="status" aria-live="polite"></p>
 </div>
-</section>
-<section class="reader-mybooks-section" aria-labelledby="reader-bookmarks-title">
-<h2 id="reader-bookmarks-title">Bookmarks</h2>
-<div class="reader-bookmark-list" data-bookmark-list>
-<p class="reader-saved-empty">Click or tap the indent at the start of a paragraph (or press B) to bookmark it.</p>
+<p class="reader-shelf-sort" data-shelf-sort hidden><label>Sort by <select><option value="author">Author</option><option value="recent">Most recent</option></select></label></p>
+<div class="reader-mybooks-list" data-my-books>
+<p class="reader-saved-empty">The books you read, bookmark or save appear here.</p>
 </div>
-</section>
-<section class="reader-mybooks-section" aria-labelledby="reader-saved-title">
-<h2 id="reader-saved-title">Saved for offline reading</h2>
-<p class="reader-saved-intro">Kept in this browser for reading without a connection. To add one, choose <strong>Save for offline reading</strong> on a book's list of chapters.</p>
-<div class="reader-saved-list" hidden></div>
-<noscript><p>Saving books for offline reading needs JavaScript.</p></noscript>
-</section>
+<noscript><p>My books needs JavaScript.</p></noscript>
+<p class="reader-saved-intro">To bookmark a paragraph, click or tap the indent at its start (or press B). To keep a book for reading without a connection, choose <strong>Save for offline reading</strong> on its list of chapters. Everything here stays in this browser.</p>
 <section class="reader-saved-help" aria-labelledby="reader-saved-help-title">
 <h2 id="reader-saved-help-title">Reading offline on your phone</h2>
 <ol>
