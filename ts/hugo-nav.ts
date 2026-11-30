@@ -130,8 +130,11 @@ function initializeSwipeNavigation(): void {
     // Only trigger if swipe is fast enough, long enough, and horizontal
     if (elapsed > 1000 || Math.abs(deltaX) < 80 || Math.abs(deltaX) < Math.abs(deltaY) * 1.3) return;
 
-    // Looked up now: loading a chapter in place replaces the links
-    const link = document.querySelector<HTMLAnchorElement>(deltaX < 0 ? 'a[rel="next"]' : 'a[rel="prev"]');
+    // Looked up now: loading a chapter in place replaces the links. In
+    // right-to-left text (a book from the reader's own file) the next
+    // chapter is to the left, so a swipe to the right.
+    const rtl = getComputedStyle(article).direction === "rtl";
+    const link = document.querySelector<HTMLAnchorElement>((deltaX < 0) !== rtl ? 'a[rel="next"]' : 'a[rel="prev"]');
     if (!link) return;
     if (window.literatureNavigate) window.literatureNavigate(link.href);
     else window.location.assign(link.href);

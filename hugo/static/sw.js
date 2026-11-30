@@ -15,19 +15,31 @@
 //     older one gets the newest instead.
 //   - A page that was never saved gets the My books page (/saved/), which
 //     says the reader is offline and lists the books being read and those
-//     that can be read (offline.ts, reading-progress.ts). So does the home
+//     that can be read (my-books.ts). So does the home
 //     page, which is not kept: offline, it is the way in to the saved
 //     books, above all in the installed app, which opens there
 //     (manifest.webmanifest).
 //
-// The cache names are shared with offline.ts.
+//   - Books opened from a file on the reader's own device (import.ts) are
+//     in LOCAL_CACHE, at /local/<id>/…: only ever there, never on the
+//     network. Their pages are filled-in copies of /local/template/, kept
+//     with the bundles. A file shared to the installed app (Android's
+//     share sheet, manifest.webmanifest "share_target") arrives as a POST
+//     to /local/share; it waits in LOCAL_CACHE under /local/inbox/ for the
+//     My books page to open it.
+//
+// The cache names are shared with offline.ts and import.ts.
 "use strict";
 const worker = self;
 const BOOKS_CACHE = "literature-books-v1";
 const PAGES_CACHE = "literature-pages-v1";
 const ASSETS_CACHE = "literature-assets-v1";
 const LIBRARY_CACHE = "literature-library-v1"; // saved books' details (offline.ts)
-const KNOWN_CACHES = [BOOKS_CACHE, PAGES_CACHE, ASSETS_CACHE, LIBRARY_CACHE];
+const LOCAL_CACHE = "literature-local-v1"; // books from the reader's device (import.ts)
+const KNOWN_CACHES = [BOOKS_CACHE, PAGES_CACHE, ASSETS_CACHE, LIBRARY_CACHE, LOCAL_CACHE];
+const LOCAL_TEMPLATE = "/local/template/";
+const LOCAL_SHARE = "/local/share";
+const LOCAL_INBOX = "/local/inbox/";
 const SAVED_PAGE = "/saved/";
 const SEARCH_INDEX = "/search-index.json";
 const RECENT_LIMIT = 60;
@@ -78,7 +90,11 @@ async function cacheFirst(request) {
         if (response.ok) {
             const older = await sameFamily(cache, url.pathname);
             await cache.put(request, (await storable(response.clone())));
-            await Promise.all(older.filter(key => key.url !== request.url).map(key => cache.delete(key)));
+            // Compared without any "#…": the cache keeps none, so the icons file
+            // asked for as icons.<hash>.svg#icon-close is the one just stored
+            const stored = new URL(request.url);
+            stored.hash = "";
+            await Promise.all(older.filter(key => key.url !== stored.href).map(key => cache.delete(key)));
         }
         return response;
     }
@@ -189,10 +205,77 @@ async function cacheSavedPage() {
     await cache.put(SAVED_PAGE, await storable(response));
     // Its stylesheet, script and icons, found in the page as the browser would
     const assets = new Set();
-    for (const match of html.matchAll(/(?:href|src|data-icon-sprite)=["']?(\/(?:bundle|fonts)\/[^"' >]+)/g)) {
+    // (data-import-script: the script that opens book files, import.ts)
+    for (const match of html.matchAll(/(?:href|src|data-icon-sprite|data-import-script)=["']?(\/(?:bundle|fonts)\/[^"' >#]+)/g)) {
         assets.add(match[1]);
     }
     await Promise.all([...assets].map(asset => cacheFirst(new Request(asset)).catch(() => undefined)));
+    // The shell of a book's pages, so a file can be opened offline
+    const template = await fetch(LOCAL_TEMPLATE, { cache: "no-cache" });
+    if (template.ok)
+        await cache.put(LOCAL_TEMPLATE, await storable(template));
+}
+// A page, picture or detail of a book from the reader's device: only ever
+// in LOCAL_CACHE. A page that is not there (the book was removed) gets the
+// My books page.
+async function localFile(request) {
+    const url = new URL(request.url);
+    url.hash = "";
+    url.search = "";
+    const cache = await caches.open(LOCAL_CACHE);
+    const found = await cache.match(url.href) ?? (otherAddress(url) ? await cache.match(otherAddress(url)) : undefined);
+    if (found)
+        return (found.headers.get("Content-Type") ?? "").startsWith("text/html") ? currentLocalPage(found) : found;
+    if (isPagePath(url.pathname)) {
+        const fallback = await savedBooksPage();
+        if (fallback)
+            return fallback;
+    }
+    return new Response("Not in this browser", { status: 404, headers: { "Content-Type": "text/plain" } });
+}
+// A book's page as it was made (import.ts) names the site's stylesheet,
+// script and icons as they were then, and their names change with every
+// change to them. Served with the newest of each this browser has (only the
+// newest is kept: cacheFirst()), and the newest service worker version from
+// the My books page, so a book opened months ago reads like the site today.
+async function currentLocalPage(response) {
+    const assets = await caches.open(ASSETS_CACHE);
+    const newest = new Map();
+    for (const key of await assets.keys()) {
+        const path = new URL(key.url).pathname;
+        const family = bundleFamily(path);
+        if (family)
+            newest.set(family, path);
+    }
+    let html = await response.text();
+    // (not the "#icon-…" after the icons' file name)
+    html = html.replace(/\/bundle\/[^"' >)#]+/g, path => newest.get(bundleFamily(path) ?? "") ?? path);
+    const saved = await assets.match(SAVED_PAGE);
+    const version = saved ? /data-saved-version=["']?([^"' >]+)/.exec(await saved.text())?.[1] : undefined;
+    if (version)
+        html = html.replace(/data-saved-version=["']?[^"' >]+["']?/, `data-saved-version="${version}"`);
+    return new Response(html, { status: response.status, headers: response.headers });
+}
+// Files shared to the installed app: kept for the My books page, which
+// opens them (import.ts) when sent there with ?import=shared
+async function receiveShare(request) {
+    try {
+        const form = await request.formData();
+        const cache = await caches.open(LOCAL_CACHE);
+        const stamp = Date.now();
+        let index = 0;
+        for (const value of form.getAll("book")) {
+            if (typeof value === "string")
+                continue;
+            await cache.put(`${LOCAL_INBOX}${stamp}-${index++}`, new Response(value, {
+                headers: { "Content-Type": value.type || "application/octet-stream", "X-File-Name": encodeURIComponent(value.name) },
+            }));
+        }
+    }
+    catch (error) {
+        console.error("Could not receive the shared file.", error);
+    }
+    return Response.redirect(`${SAVED_PAGE}?import=shared`, 303);
 }
 worker.addEventListener("install", (event) => {
     event.waitUntil(cacheSavedPage().catch(() => undefined).then(() => worker.skipWaiting()));
@@ -208,12 +291,22 @@ worker.addEventListener("activate", (event) => {
 });
 worker.addEventListener("fetch", (event) => {
     const request = event.request;
-    if (request.method !== "GET")
-        return;
     const url = new URL(request.url);
     if (url.origin !== worker.location.origin)
         return;
-    if (isAsset(url.pathname)) {
+    if (request.method === "POST" && url.pathname === LOCAL_SHARE) {
+        event.respondWith(receiveShare(request));
+        return;
+    }
+    if (request.method !== "GET")
+        return;
+    if (url.pathname === LOCAL_TEMPLATE) {
+        event.respondWith(networkFirstAsset(request));
+    }
+    else if (url.pathname.startsWith("/local/")) {
+        event.respondWith(localFile(request));
+    }
+    else if (isAsset(url.pathname)) {
         event.respondWith(cacheFirst(request));
     }
     else if (url.pathname === SAVED_PAGE) {

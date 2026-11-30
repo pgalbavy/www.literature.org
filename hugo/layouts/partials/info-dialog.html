@@ -16,6 +16,8 @@
   {{ if and (ge (len $parts) 4) $page.IsPage }}{{ $chapter = $page }}{{ end }}
 {{ end }}
 {{ $title := "About literature.org" }}
+{{ $local := eq .Type "local" }}
+{{ if $local }}{{ $title = "About this book" }}{{ end }}
 {{ if $chapter }}{{ $title = "About this chapter" }}
 {{ else if $book }}{{ $title = "About this book" }}
 {{ else if $author }}{{ $title = "About this author" }}
@@ -25,8 +27,11 @@
     <h2 id="reader-info-title">{{ $title }}</h2>
     <button class="reader-button reader-info-close" type="button" aria-label="Close">{{ partial "icon.html" (dict "Name" "close" "Class" "md-lit") }}</button>
   </div>
+  {{/* A book from the reader's device: import.ts fills this in */}}
+  {{ if $local }}<section class="reader-info-section" data-local-info></section>{{ else }}
   {{ if $chapter }}{{ partial "info-chapter.html" (dict "Chapter" $chapter "Book" $book) }}{{ end }}
   {{ with $book }}{{ partial "info-book.html" (dict "Book" . "Current" $page) }}{{ end }}
   {{ with $author }}{{ partial "info-author.html" (dict "Author" . "Current" $page) }}{{ end }}
   {{ if not $author }}{{ partialCached "info-site.html" . }}{{ end }}
+  {{ end }}
 </dialog>

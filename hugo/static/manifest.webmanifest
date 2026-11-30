@@ -10,6 +10,17 @@
   "background_color": "#f7f3ea",
   "theme_color": "#ffffff",
   "categories": ["books", "education"],
+  "share_target": {
+    "action": "/local/share",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "files": [{
+        "name": "book",
+        "accept": [".epub", "application/epub+zip", ".mobi", ".prc", ".pdb", "application/x-mobipocket-ebook", ".fb2", ".fbz", "application/x-fictionbook+xml", ".txt", "text/plain", ".html", ".htm", ".xhtml", "text/html", "application/xhtml+xml", ".zip", "application/zip"]
+      }]
+    }
+  },
   "icons": [
     { "src": "/images/app/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
     { "src": "/images/app/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },

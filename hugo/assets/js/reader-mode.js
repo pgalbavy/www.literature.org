@@ -35,9 +35,37 @@ let realignTimer;
 function pagedArticle() {
     return document.querySelector("article.reader-content");
 }
+// Page mode is for a book's chapters (the site's, or from the reader's own
+// file), which have a running head; My books, Help, Contact and the like
+// share the text layout but always scroll
 function wantsPaged() {
     const settings = window.literatureReader?.getSettings();
-    return settings?.mode === "page" && pagedArticle() !== null;
+    return settings?.mode === "page" && pagedArticle() !== null &&
+        document.querySelector(".reader-running-head") !== null;
+}
+// ── Right to left ──────────────────────────────────────────────────────
+// A book from the reader's own file (import.ts) may read right to left
+// (Hebrew, Arabic). Its columns then run from the right, and browsers count
+// its scroll position from 0 at the right edge, going negative to the left.
+// Pages are measured from the start edge either way; turning to the next
+// page moves left, so the keys, swipes, margins and the slide are mirrored.
+// The toolbar's arrows stay Previous and Next, as part of the site's
+// left-to-right controls.
+function isRtl(article) {
+    return getComputedStyle(article).direction === "rtl";
+}
+// How far the box is scrolled from its start edge
+function scrollStart(article) {
+    return isRtl(article) ? -article.scrollLeft : article.scrollLeft;
+}
+function setScrollStart(article, distance) {
+    article.scrollLeft = isRtl(article) ? -distance : distance;
+}
+// The page that lies in a direction on screen: forward is left in
+// right-to-left text
+function forwardIsLeft() {
+    const article = pagedArticle();
+    return article !== null && isRtl(article);
 }
 function columnGap(article) {
     const gap = parseFloat(getComputedStyle(article).columnGap);
@@ -112,6 +140,8 @@ function updateProgressBar() {
     const article = pagedArticle();
     if (!pagedActive || !article)
         return;
+    // Right-to-left text: the first page's number on the right
+    bar.dir = isRtl(article) ? "rtl" : "ltr";
     const columns = parseInt(getComputedStyle(article).columnCount, 10) || 1;
     const spacer = article.querySelector(":scope > .reader-page-spacer");
     const blank = columns > 1 && spacer && spacer.style.display !== "none" ? 1 : 0;
@@ -256,7 +286,9 @@ function showPage(page, rememberAnchor = true, animate = false) {
     const previous = currentPage;
     currentPage = Math.max(0, Math.min(page, pageCount - 1));
     // Rounded per page from the exact stride, so the error never accumulates
-    article.scrollLeft = Math.round(currentPage * pageStride(article));
+    setScrollStart(article, Math.round(currentPage * pageStride(article)));
+    // Mirrored margin cursors (literature.css)
+    document.documentElement.dataset.readerRtl = String(isRtl(article));
     if (rememberAnchor) {
         pageAnchor = findAnchor(article);
         pageFraction = pageCount > 1 ? currentPage / (pageCount - 1) : 0;
@@ -269,7 +301,7 @@ function showPage(page, rememberAnchor = true, animate = false) {
     // measure it first (the bottom bar, lined up with the text, would
     // otherwise copy the offset)
     if (animate && currentPage !== previous)
-        animatePageTurn(article, Math.sign(currentPage - previous));
+        animatePageTurn(article, Math.sign(currentPage - previous) * (isRtl(article) ? -1 : 1));
 }
 function pageOfElement(element, fragment = 0) {
     const article = pagedArticle();
@@ -277,7 +309,9 @@ function pageOfElement(element, fragment = 0) {
         return 0;
     const rects = element.getClientRects();
     const rect = rects[Math.min(fragment, rects.length - 1)] ?? element.getBoundingClientRect();
-    const offset = rect.left - article.getBoundingClientRect().left + article.scrollLeft;
+    const box = article.getBoundingClientRect();
+    // From the start edge: the left, or the right in right-to-left text
+    const offset = (isRtl(article) ? box.right - rect.right : rect.left - box.left) + scrollStart(article);
     return Math.max(0, Math.floor((offset + 1) / pageStride(article)));
 }
 function fragmentTarget() {
@@ -350,6 +384,7 @@ function leavePaged() {
     const anchor = pageAnchor?.element;
     pagedActive = false;
     document.documentElement.dataset.readerPaged = "false";
+    delete document.documentElement.dataset.readerRtl;
     if (article) {
         fillLastSpread(article); // removes the spacer outside page mode
         article.scrollLeft = 0;
@@ -415,7 +450,7 @@ function goToChapter(href, openAtEnd = false) {
 }
 function isInteractive(target) {
     return target instanceof Element &&
-        target.closest("a, button, input, select, textarea, summary, [contenteditable], .reader-bookmark-spot") !== null;
+        target.closest("a, button, input, select, textarea, summary, [contenteditable], .reader-bookmark-spot, .reader-zoomable") !== null;
 }
 // Which page-turn zone, if any, a point is in: left of the text (or its first
 // strip) turns back, right of it turns forward. The toolbar, drawer,
@@ -432,9 +467,9 @@ function turnZoneAt(x, y, target) {
         return null;
     const strip = Math.min(box.width * MARGIN_ZONE, MARGIN_ZONE_MAX);
     if (x < box.left + strip)
-        return "prev";
+        return forwardIsLeft() ? "next" : "prev";
     if (x > box.right - strip)
-        return "next";
+        return forwardIsLeft() ? "prev" : "next";
     return null;
 }
 function turnPage(zone) {
@@ -460,10 +495,20 @@ function handleKeyDown(event) {
     let handled = true;
     switch (event.key) {
         case "ArrowRight":
+            if (forwardIsLeft())
+                prevPage();
+            else
+                nextPage();
+            break;
+        case "ArrowLeft":
+            if (forwardIsLeft())
+                nextPage();
+            else
+                prevPage();
+            break;
         case "PageDown":
             nextPage();
             break;
-        case "ArrowLeft":
         case "PageUp":
             prevPage();
             break;
@@ -502,7 +547,10 @@ function initializeInput(article) {
             event.target.closest(".reader-toolbar, #sidebar, dialog"))
             return;
         event.preventDefault();
-        const delta = Math.abs(event.deltaY) >= Math.abs(event.deltaX) ? event.deltaY : event.deltaX;
+        // Sideways on a trackpad: towards the next page, which is left in
+        // right-to-left text
+        const delta = Math.abs(event.deltaY) >= Math.abs(event.deltaX) ? event.deltaY
+            : event.deltaX * (forwardIsLeft() ? -1 : 1);
         const now = Date.now();
         if (now - lastWheelTurn < WHEEL_COOLDOWN)
             return;
@@ -538,7 +586,7 @@ function initializeInput(article) {
         swipe = undefined;
         if (elapsed > SWIPE_MAX_TIME || Math.abs(dx) < SWIPE_DISTANCE || Math.abs(dx) < Math.abs(dy) * 1.2)
             return;
-        if (dx < 0)
+        if ((dx < 0) !== forwardIsLeft())
             nextPage();
         else
             prevPage();
@@ -617,8 +665,8 @@ function initializeInput(article) {
         window.clearTimeout(realignTimer);
         realignTimer = window.setTimeout(() => {
             const stride = pageStride(article);
-            const page = Math.round(article.scrollLeft / stride);
-            if (page !== currentPage || Math.abs(article.scrollLeft - page * stride) > 1)
+            const page = Math.round(scrollStart(article) / stride);
+            if (page !== currentPage || Math.abs(scrollStart(article) - page * stride) > 1)
                 showPage(page);
         }, 120);
     }, { passive: true });

@@ -41,4 +41,26 @@ interface Window {
   __literatureHomeClick?: () => void;
   initializeReaderSettings?: (drawer: HTMLElement | null) => void;
   literatureReader?: LiteratureReader;
+  // Opening book files (import.ts, loaded when needed by my-books.ts)
+  literatureImport?: {
+    importFiles(files: File[], report: (message: string) => void): Promise<string[]>;
+    importInbox(report: (message: string) => void): Promise<void>;
+  };
+}
+
+// A book opened from a file on the reader's device (import.ts), as kept at
+// /local/<id>/book.json and listed on My books (my-books.ts)
+interface LocalBookRecord {
+  id: string;
+  url: string;            // "/local/<id>/", its contents page
+  title: string;
+  author: string;
+  language: string;
+  format: string;         // "EPUB", "FB2", "HTML", "Text"
+  direction?: "ltr" | "rtl";   // of its text (not kept before 2026-12-01: left to right)
+  fileName: string;
+  imported: string;       // ISO date
+  chapters: { title: string; url: string }[];
+  pages: string[];        // every address kept for it, pictures included
+  size: number;           // bytes kept for it (not kept before 2026-12-01: my-books.ts adds it)
 }

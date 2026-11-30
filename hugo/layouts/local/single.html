@@ -1,0 +1,16 @@
+{{/* The shell of a page of a book opened from a file on the reader's own
+     device (content/local-template.md, /local/template/). import.ts fills a
+     copy in for every chapter and for the book's contents page, and keeps
+     them in this browser at /local/<id>/…, where sw.ts serves them; they
+     are never on the site. The toolbar is a chapter's (topbar.html with
+     "Local"), so reading mode, the reading place and bookmarks work on
+     them as on the site's own books. The "reader-local" class marks them:
+     another accent colour and a "Your file" label in the running head
+     (literature.css), so a screenshot cannot pass for a literature.org
+     page. */}}
+{{ define "main" }}
+{{ partial "topbar.html" (dict "Title" .Title "Page" . "ShowNavigation" true "Local" true) }}
+<article id="reader-main" class="reader-container reader-justify reader-content reader-local" role="main">
+  <h1 class="litleft reader-chapter-title">{{ .Title }}</h1>
+</article>
+{{ end }}

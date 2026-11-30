@@ -8,7 +8,7 @@
 // the book; its chapters are the "reader-chapter-list" below. Saving puts
 // the contents page, the author's page and every chapter into BOOKS_CACHE,
 // and the book's details into LIBRARY_CACHE, which the My books page
-// (/saved/, content/saved.md) lists. Everything stays in this browser.
+// (/saved/, content/saved.md, my-books.ts) lists. Everything stays in this browser.
 "use strict";
 
 // Shared with sw.ts
@@ -270,14 +270,6 @@ function entryHeading(link: HTMLAnchorElement, author: string): HTMLElement {
   return heading;
 }
 
-// When a book was saved, read or bookmarked: at the end of its buttons
-function entryWhen(text: string): HTMLElement {
-  const when = document.createElement("span");
-  when.className = "reader-saved-when";
-  when.textContent = text;
-  return when;
-}
-
 function plural(count: number, one: string, many = `${one}s`): string {
   return `${count} ${count === 1 ? one : many}`;
 }
@@ -295,52 +287,17 @@ function toolButton(className: string, icon: string, label: string): HTMLButtonE
   return button;
 }
 
-// Share for a book in the lists on the My books page, as "<title> by
-// <author>" (shareAddress(), reader-settings.ts). Each share is [label,
-// what it says to screen readers, address]. One share (a saved book: its
-// contents page) is a plain Share button; two (a book being read: the book
-// and the reading place) are one group, "Share: Book | Place", so a narrow
-// screen still shows a single share icon with the words that tell them
-// apart. The status after them says when a link was copied instead.
-function shareTools(title: string, author: string, shares: [string, string, string][]): HTMLElement[] {
-  const status = document.createElement("span");
-  status.className = "reader-saved-status";
-  status.setAttribute("role", "status");
-  const share = (button: HTMLButtonElement, description: string, url: string): HTMLButtonElement => {
-    button.title = description;
-    button.setAttribute("aria-label", description);
-    button.addEventListener("click", () => {
-      void shareAddress(url, author ? `${title} by ${author}` : title, status);
-    });
-    return button;
-  };
-  if (shares.length === 1) {
-    const [label, description, url] = shares[0];
-    return [share(toolButton("reader-share-tool", "share", label), description, url), status];
-  }
-  const group = document.createElement("div");
-  group.className = "reader-share-group";
-  group.setAttribute("role", "group");
-  group.setAttribute("aria-label", `Share ${title}`);
-  group.innerHTML = `${iconMarkup("share", "md-lit")}<span class="reader-share-group-label" aria-hidden="true">Share:</span>`;
-  for (const [label, description, url] of shares) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.textContent = label;
-    group.append(share(button, description, url));
-  }
-  return [group, status];
-}
-
 function setToolLabel(button: HTMLButtonElement, icon: string, label: string): void {
   button.innerHTML = `${iconMarkup(icon, "md-lit")}<span></span>`;
   button.querySelector("span")!.textContent = label;
 }
 
 // Every book tools box on the page: the contents page's and the Info
-// dialog's (replaced when a page loads in place)
+// dialog's (replaced when a page loads in place). Not a book from the
+// reader's own device (import.ts), whose box only tells reading-progress.ts
+// which book it is: it is in this browser already.
 function initializeBookTools(): void {
-  document.querySelectorAll<HTMLElement>(".reader-book-tools:not([data-tools-ready])")
+  document.querySelectorAll<HTMLElement>(".reader-book-tools:not([data-tools-ready]):not([data-local])")
     .forEach(tools => { void setUpBookTools(tools); });
 }
 
@@ -424,97 +381,8 @@ async function setUpBookTools(tools: HTMLElement): Promise<void> {
   tools.hidden = false;
 }
 
-// ── The My books page: saved for offline ───────────────────────────────
-
-async function initializeSavedPage(): Promise<void> {
-  const page = document.querySelector<HTMLElement>("body > article [data-saved-books]");
-  if (!page) return;
-  const list = page.querySelector<HTMLElement>(".reader-saved-list");
-  const offlineNote = page.querySelector<HTMLElement>(".reader-saved-offline");
-  // Served by sw.ts offline for the home page, and for a page that was
-  // never saved
-  const path = window.location.pathname;
-  const atHome = path === "/" || path === "/index.html";
-  const homeNote = page.querySelector<HTMLElement>(".reader-saved-offline-home");
-  if (offlineNote) offlineNote.hidden = path === SAVED_BOOKS_PATH || atHome;
-  if (homeNote) homeNote.hidden = !atHome;
-  if (!list) return;
-
-  if (!offlineSupported()) {
-    list.hidden = false;
-    list.innerHTML = "<p>This browser cannot save books for offline reading.</p>";
-    return;
-  }
-  const books = (await savedBooks()).sort((a, b) =>
-    a.authorFileAs.localeCompare(b.authorFileAs) || a.title.localeCompare(b.title));
-  list.replaceChildren();
-  list.hidden = false;
-
-  if (books.length === 0) {
-    const empty = document.createElement("p");
-    empty.className = "reader-saved-empty";
-    empty.textContent = "No books are saved in this browser yet.";
-    list.append(empty);
-    return;
-  }
-
-  const items = document.createElement("ul");
-  items.className = "reader-saved-books";
-  for (const book of books) {
-    const item = document.createElement("li");
-    item.className = "reader-saved-book";
-    const link = document.createElement("a");
-    link.className = "reader-saved-title";
-    link.href = book.url;
-    link.textContent = book.title;
-    link.title = book.title;   // in full, as the line may be cut short
-    const details = document.createElement("span");
-    details.className = "reader-saved-details";
-    details.textContent = plural(book.chapters.length, "chapter");
-    const text = document.createElement("div");
-    text.className = "reader-saved-text";
-    text.append(entryHeading(link, book.author), details);
-
-    const actions = document.createElement("div");
-    actions.className = "reader-saved-actions";
-    const epub = toolButton("reader-epub-button", "file_download", "EPUB");
-    epub.title = `Download ${book.title} as an EPUB file`;
-    epub.setAttribute("aria-label", `Download ${book.title} as an EPUB file`);
-    epub.addEventListener("click", async () => {
-      epub.disabled = true;
-      try { await downloadEpub(book, () => undefined); } catch (error) {
-        console.error("Could not make the EPUB.", error);
-      } finally { epub.disabled = false; }
-    });
-    const remove = toolButton("reader-remove-button reader-tool-compact", "delete_outline", "Remove");
-    remove.title = `Remove ${book.title} from this browser`;
-    remove.setAttribute("aria-label", `Remove ${book.title} from this browser`);
-    remove.addEventListener("click", async () => {
-      await removeBook(book.url);
-      await initializeSavedPage();
-    });
-    actions.append(epub, ...shareTools(book.title, book.author,
-      [["Share", `Share ${book.title}`, book.canonicalUrl || book.url]]), remove,
-      entryWhen(`Saved ${formatSavedDate(book.saved)}`));
-    item.append(text, actions);
-    items.append(item);
-  }
-  list.append(items);
-
-  try {
-    const estimate = await navigator.storage?.estimate?.();
-    if (estimate?.usage) {
-      const usage = document.createElement("p");
-      usage.className = "reader-saved-usage";
-      usage.textContent = `${plural(books.length, "book")} saved, using about ${(estimate.usage / 1048576).toFixed(1)} MB of this browser's storage.`;
-      list.append(usage);
-    }
-  } catch (_) { /* noop */ }
-}
-
 function initializeOfflinePage(): void {
   initializeBookTools();
-  void initializeSavedPage();
 }
 
 registerServiceWorker();

@@ -15,8 +15,8 @@
 // shows a filled ribbon, and a click on it removes the bookmark. The B key
 // does the same for the paragraph at the top of the page.
 //
-// The My books page (content/saved.md) lists every book being read and
-// every bookmark. Everything stays in this browser (localStorage), like the
+// The My books page (content/saved.md, my-books.ts) lists every book being
+// read and every bookmark. Everything stays in this browser (localStorage), like the
 // reader Settings.
 "use strict";
 
@@ -95,10 +95,14 @@ function writeBookmarks(bookmarks: Bookmark[]): void {
 
 // ── The chapter showing ────────────────────────────────────────────────
 
-// "/authors/<author>/<book>/<chapter>" → "/authors/<author>/<book>/"
+// "/authors/<author>/<book>/<chapter>" → "/authors/<author>/<book>/", and
+// for a book from the reader's own device (import.ts)
+// "/local/<id>/<chapter>" → "/local/<id>/"
 function bookOfChapter(pathname: string): string | null {
   const parts = pathname.split("/").filter(Boolean);
-  return parts.length >= 4 && parts[0] === "authors" ? `/${parts.slice(0, 3).join("/")}/` : null;
+  if (parts.length >= 4 && parts[0] === "authors") return `/${parts.slice(0, 3).join("/")}/`;
+  if (parts.length >= 3 && parts[0] === "local" && parts[1] !== "template") return `/${parts.slice(0, 2).join("/")}/`;
+  return null;
 }
 
 // Addresses with and without .html (hugo server, old links) are the same page
@@ -231,7 +235,6 @@ function removeBookmarks(marks: Bookmark[]): void {
 
 function bookmarksChanged(): void {
   markBookmarks();
-  showBookmarkList();
 }
 
 // A click on a paragraph's bookmark spot (its first-line indent, or the
@@ -355,50 +358,7 @@ function showBookProgress(): void {
   list.before(link);
 }
 
-// ── The My books page ──────────────────────────────────────────────────
-
-// An entry in a list: the book's title (a link) and author on one line,
-// lines of detail, one line each, and buttons underneath (offline.ts,
-// entryHeading())
-function listEntry(href: string, label: string, linkTitle: string, author: string): {
-  item: HTMLLIElement; line: (className: string, content: string) => void; actions: HTMLElement;
-} {
-  const item = document.createElement("li");
-  item.className = "reader-saved-book";
-  const text = document.createElement("div");
-  text.className = "reader-saved-text";
-  const link = document.createElement("a");
-  link.className = "reader-saved-title";
-  link.href = href;
-  link.textContent = label;
-  link.title = linkTitle;
-  text.append(entryHeading(link, author));
-  const actions = document.createElement("div");
-  actions.className = "reader-saved-actions";
-  item.append(text, actions);
-  const line = (className: string, content: string): void => {
-    const span = document.createElement("span");
-    span.className = className;
-    span.textContent = content;
-    text.append(span);
-  };
-  return { item, line, actions };
-}
-
-function removeButton(label: string, description: string, remove: () => void): HTMLButtonElement {
-  const button = toolButton("reader-remove-button reader-tool-compact", "delete_outline", "Remove");
-  button.title = label;
-  button.setAttribute("aria-label", description);
-  button.addEventListener("click", remove);
-  return button;
-}
-
-function emptyNote(text: string): HTMLElement {
-  const note = document.createElement("p");
-  note.className = "reader-saved-empty";
-  note.textContent = text;
-  return note;
-}
+// ── For the My books page (my-books.ts) ────────────────────────────────
 
 function siteAddress(path: string): string {
   return new URL(path, window.location.origin).href;
@@ -424,118 +384,11 @@ function forgetProgress(book: string): void {
   writeProgress(store);
 }
 
-// Bookmark for an entry in Continue reading: the place becomes a bookmark
-// and the book leaves Continue reading, until it is read again. Focus moves
-// to the new bookmark, as the button has gone.
-function bookmarkPlaceButton(book: BookProgress): HTMLButtonElement {
-  const button = toolButton("reader-bookmark-tool reader-tool-compact", "bookmark_border", "Bookmark");
-  button.title = `Bookmark your place in ${book.title} and remove it from Continue reading`;
-  button.setAttribute("aria-label", `Move your place in ${book.title} to Bookmarks`);
-  button.addEventListener("click", () => {
-    const { percent: _percent, updated: _updated, chapterIndex, ...place } = book;
-    const bookmarks = readBookmarks();
-    if (!bookmarks.some(mark => samePlace(mark, place))) {
-      writeBookmarks([...bookmarks, { ...place, chapterIndex: chapterIndex ?? 0, added: new Date().toISOString() }]);
-    }
-    forgetProgress(book.book);
-    showReadingList();
-    showBookmarkList();
-    const address = placeAddress(place);
-    [...document.querySelectorAll<HTMLAnchorElement>("[data-bookmark-list] a.reader-saved-title")]
-      .find(link => link.getAttribute("href") === address)?.focus();
-  });
-  return button;
-}
-
-// An entry for a place in a book, the same in Continue reading and
-// Bookmarks: the book's title (to the place) and author, where in the book,
-// the paragraph's opening words; then Chapters, Share: Book | Place, any
-// other buttons, Remove, and when
-function placeEntry(place: BookPlace, where: string, when: string, linkTitle: string,
-  placeLabel: string, extra: HTMLElement[], remove: HTMLButtonElement): HTMLLIElement {
-  const { item, line, actions } = listEntry(placeAddress(place), place.title, linkTitle, place.author);
-  line("reader-saved-details", where);
-  if (place.words) line("reader-reading-words", quoted(place.words));
-
-  const contents = document.createElement("a");
-  contents.className = "reader-button reader-book-tool reader-tool-compact";
-  contents.href = place.book;
-  contents.innerHTML = `${iconMarkup("format_list_numbered", "md-lit")}<span>Chapters</span>`;
-  contents.title = `Chapters of ${place.title}`;
-  contents.setAttribute("aria-label", `Chapters of ${place.title}`);
-  actions.append(contents, ...shareTools(place.title, place.author, [
-    ["Book", `Share ${place.title}`, siteAddress(place.book)],
-    ["Place", placeLabel, siteAddress(placeAddress(place))],
-  ]), ...extra, remove, entryWhen(when));
-  return item;
-}
-
-function placeList(items: HTMLLIElement[]): HTMLUListElement {
-  const list = document.createElement("ul");
-  list.className = "reader-saved-books";
-  list.append(...items);
-  return list;
-}
-
-// "Continue reading": every book being read, the most recent first
-function showReadingList(): void {
-  const container = document.querySelector<HTMLElement>("body > article [data-reading-list]");
-  if (!container) return;
-  const books = Object.values(readingPlaces()).sort((a, b) => b.updated.localeCompare(a.updated));
-  if (books.length === 0) {
-    container.replaceChildren(emptyNote("The books you read appear here, so you can pick up where you left off."));
-    return;
-  }
-  container.replaceChildren(placeList(books.map(book => placeEntry(book,
-    `${book.chapterTitle} · ${book.percent}% read`,
-    `Read ${formatSavedDate(book.updated)}`,
-    `${book.title}: continue reading at ${book.chapterTitle}`,
-    `Share your place in ${book.title}`,
-    [bookmarkPlaceButton(book)],
-    removeButton(`Forget your place in ${book.title}`, `Remove ${book.title} from Continue reading`, () => {
-      forgetProgress(book.book);
-      showReadingList();
-    })))));
-}
-
-// "Bookmarks": the book bookmarked most recently first, and each book's
-// bookmarks in reading order
-function showBookmarkList(): void {
-  const container = document.querySelector<HTMLElement>("body > article [data-bookmark-list]");
-  if (!container) return;
-  const bookmarks = readBookmarks();
-  if (bookmarks.length === 0) {
-    container.replaceChildren(emptyNote("Bookmarks you add while reading appear here. To add one, click or tap the indent at the start of a paragraph, or press B."));
-    return;
-  }
-
-  const latest = new Map<string, string>();   // book → when it was last bookmarked
-  for (const mark of bookmarks) {
-    if ((latest.get(mark.book) ?? "") < mark.added) latest.set(mark.book, mark.added);
-  }
-  const paragraphNumber = (mark: Bookmark): number => parseInt(mark.paragraph.replace(/\D+/g, ""), 10) || 0;
-  const ordered = [...bookmarks].sort((a, b) =>
-    latest.get(b.book)!.localeCompare(latest.get(a.book)!) || a.book.localeCompare(b.book) ||
-    a.chapterIndex - b.chapterIndex || paragraphNumber(a) - paragraphNumber(b));
-  container.replaceChildren(placeList(ordered.map(mark => placeEntry(mark,
-    mark.chapterTitle,
-    `Added ${formatSavedDate(mark.added)}`,
-    `${mark.title}: ${mark.chapterTitle}`,
-    `Share this bookmark in ${mark.title}`,
-    [],
-    removeButton(`Remove this bookmark in ${mark.title}`, `Remove this bookmark in ${mark.title}, ${mark.chapterTitle}`, () => {
-      writeBookmarks(readBookmarks().filter(other => !samePlace(other, mark)));
-      showBookmarkList();
-    })))));
-}
-
 // ── Start ──────────────────────────────────────────────────────────────
 
 function showProgress(): void {
   markBookmarks();
   showBookProgress();
-  showReadingList();
-  showBookmarkList();
 }
 
 function initializeReadingProgress(): void {

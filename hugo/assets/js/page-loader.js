@@ -261,6 +261,15 @@ function swapPage(page) {
     const newArticle = page.querySelector("body > article");
     if (article && newArticle) {
         article.className = newArticle.className;
+        // A book from the reader's own file (import.ts) sets its language, and
+        // its direction when it reads right to left; the site's pages do not
+        for (const name of ["lang", "dir"]) {
+            const value = newArticle.getAttribute(name);
+            if (value === null)
+                article.removeAttribute(name);
+            else
+                article.setAttribute(name, value);
+        }
         article.replaceChildren(...adoptChildren(newArticle));
     }
     // The drawer's links; reader-settings.ts adds Share and Settings again

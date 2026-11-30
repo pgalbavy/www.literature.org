@@ -1,8 +1,73 @@
 /* Reading fonts, each with real italic, bold and bold italic so emphasis in
    the text is not faked by slanting or thickening the regular letters.
-   Fontsource 5.3.0 (Latin subset), SIL Open Font License: see the
-   *-OFL.txt files in static/fonts. The older open-sans-v17 and karla-v13
-   files stay for the EPUB export (ts/epub.ts). */
+   Fontsource 5.3.0, SIL Open Font License: see the *-OFL.txt files in
+   static/fonts. The older open-sans-v17 and karla-v13 files stay for the
+   EPUB export (ts/epub.ts).
+
+   Each font comes in parts by alphabet (Fontsource's subsets): Latin, which
+   the site's own books need, and for books from readers' own files
+   (ts/import.ts) the rest of Europe's Latin letters, Cyrillic and Greek
+   (Open Sans and Literata), and Hebrew (Open Sans). A browser downloads a
+   part only when a page has letters in its unicode-range. Ranges overlap
+   (Hebrew's takes in some punctuation), and of two faces that both have a
+   letter the one declared later is used, so Latin comes last in each
+   family, as in Fontsource's own CSS. OpenDyslexic is Latin only; other
+   letters fall back to the system's fonts, as they do for scripts none of
+   these cover (Arabic, Chinese, Japanese and the like). */
+
+@font-face {
+	font-family: 'Open Sans';
+	font-style: normal;
+	font-weight: 400;
+	font-display: swap;
+	src: url('../fonts/open-sans-cyrillic-ext-400-normal.woff2') format('woff2');
+	unicode-range: U+0460-052F,U+1C80-1C8A,U+20B4,U+2DE0-2DFF,U+A640-A69F,U+FE2E-FE2F;
+}
+
+@font-face {
+	font-family: 'Open Sans';
+	font-style: normal;
+	font-weight: 400;
+	font-display: swap;
+	src: url('../fonts/open-sans-cyrillic-400-normal.woff2') format('woff2');
+	unicode-range: U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;
+}
+
+@font-face {
+	font-family: 'Open Sans';
+	font-style: normal;
+	font-weight: 400;
+	font-display: swap;
+	src: url('../fonts/open-sans-greek-ext-400-normal.woff2') format('woff2');
+	unicode-range: U+1F00-1FFF;
+}
+
+@font-face {
+	font-family: 'Open Sans';
+	font-style: normal;
+	font-weight: 400;
+	font-display: swap;
+	src: url('../fonts/open-sans-greek-400-normal.woff2') format('woff2');
+	unicode-range: U+0370-0377,U+037A-037F,U+0384-038A,U+038C,U+038E-03A1,U+03A3-03FF;
+}
+
+@font-face {
+	font-family: 'Open Sans';
+	font-style: normal;
+	font-weight: 400;
+	font-display: swap;
+	src: url('../fonts/open-sans-hebrew-400-normal.woff2') format('woff2');
+	unicode-range: U+0307-0308,U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F;
+}
+
+@font-face {
+	font-family: 'Open Sans';
+	font-style: normal;
+	font-weight: 400;
+	font-display: swap;
+	src: url('../fonts/open-sans-latin-ext-400-normal.woff2') format('woff2');
+	unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
 
 @font-face {
 	font-family: 'Open Sans';
@@ -10,6 +75,61 @@
 	font-weight: 400;
 	font-display: swap;
 	src: url('../fonts/open-sans-latin-400-normal.woff2') format('woff2');
+	unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+
+@font-face {
+	font-family: 'Open Sans';
+	font-style: italic;
+	font-weight: 400;
+	font-display: swap;
+	src: url('../fonts/open-sans-cyrillic-ext-400-italic.woff2') format('woff2');
+	unicode-range: U+0460-052F,U+1C80-1C8A,U+20B4,U+2DE0-2DFF,U+A640-A69F,U+FE2E-FE2F;
+}
+
+@font-face {
+	font-family: 'Open Sans';
+	font-style: italic;
+	font-weight: 400;
+	font-display: swap;
+	src: url('../fonts/open-sans-cyrillic-400-italic.woff2') format('woff2');
+	unicode-range: U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;
+}
+
+@font-face {
+	font-family: 'Open Sans';
+	font-style: italic;
+	font-weight: 400;
+	font-display: swap;
+	src: url('../fonts/open-sans-greek-ext-400-italic.woff2') format('woff2');
+	unicode-range: U+1F00-1FFF;
+}
+
+@font-face {
+	font-family: 'Open Sans';
+	font-style: italic;
+	font-weight: 400;
+	font-display: swap;
+	src: url('../fonts/open-sans-greek-400-italic.woff2') format('woff2');
+	unicode-range: U+0370-0377,U+037A-037F,U+0384-038A,U+038C,U+038E-03A1,U+03A3-03FF;
+}
+
+@font-face {
+	font-family: 'Open Sans';
+	font-style: italic;
+	font-weight: 400;
+	font-display: swap;
+	src: url('../fonts/open-sans-hebrew-400-italic.woff2') format('woff2');
+	unicode-range: U+0307-0308,U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F;
+}
+
+@font-face {
+	font-family: 'Open Sans';
+	font-style: italic;
+	font-weight: 400;
+	font-display: swap;
+	src: url('../fonts/open-sans-latin-ext-400-italic.woff2') format('woff2');
+	unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
 }
 
 @font-face {
@@ -18,6 +138,61 @@
 	font-weight: 400;
 	font-display: swap;
 	src: url('../fonts/open-sans-latin-400-italic.woff2') format('woff2');
+	unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+
+@font-face {
+	font-family: 'Open Sans';
+	font-style: normal;
+	font-weight: 700;
+	font-display: swap;
+	src: url('../fonts/open-sans-cyrillic-ext-700-normal.woff2') format('woff2');
+	unicode-range: U+0460-052F,U+1C80-1C8A,U+20B4,U+2DE0-2DFF,U+A640-A69F,U+FE2E-FE2F;
+}
+
+@font-face {
+	font-family: 'Open Sans';
+	font-style: normal;
+	font-weight: 700;
+	font-display: swap;
+	src: url('../fonts/open-sans-cyrillic-700-normal.woff2') format('woff2');
+	unicode-range: U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;
+}
+
+@font-face {
+	font-family: 'Open Sans';
+	font-style: normal;
+	font-weight: 700;
+	font-display: swap;
+	src: url('../fonts/open-sans-greek-ext-700-normal.woff2') format('woff2');
+	unicode-range: U+1F00-1FFF;
+}
+
+@font-face {
+	font-family: 'Open Sans';
+	font-style: normal;
+	font-weight: 700;
+	font-display: swap;
+	src: url('../fonts/open-sans-greek-700-normal.woff2') format('woff2');
+	unicode-range: U+0370-0377,U+037A-037F,U+0384-038A,U+038C,U+038E-03A1,U+03A3-03FF;
+}
+
+@font-face {
+	font-family: 'Open Sans';
+	font-style: normal;
+	font-weight: 700;
+	font-display: swap;
+	src: url('../fonts/open-sans-hebrew-700-normal.woff2') format('woff2');
+	unicode-range: U+0307-0308,U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F;
+}
+
+@font-face {
+	font-family: 'Open Sans';
+	font-style: normal;
+	font-weight: 700;
+	font-display: swap;
+	src: url('../fonts/open-sans-latin-ext-700-normal.woff2') format('woff2');
+	unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
 }
 
 @font-face {
@@ -26,6 +201,61 @@
 	font-weight: 700;
 	font-display: swap;
 	src: url('../fonts/open-sans-latin-700-normal.woff2') format('woff2');
+	unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+
+@font-face {
+	font-family: 'Open Sans';
+	font-style: italic;
+	font-weight: 700;
+	font-display: swap;
+	src: url('../fonts/open-sans-cyrillic-ext-700-italic.woff2') format('woff2');
+	unicode-range: U+0460-052F,U+1C80-1C8A,U+20B4,U+2DE0-2DFF,U+A640-A69F,U+FE2E-FE2F;
+}
+
+@font-face {
+	font-family: 'Open Sans';
+	font-style: italic;
+	font-weight: 700;
+	font-display: swap;
+	src: url('../fonts/open-sans-cyrillic-700-italic.woff2') format('woff2');
+	unicode-range: U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;
+}
+
+@font-face {
+	font-family: 'Open Sans';
+	font-style: italic;
+	font-weight: 700;
+	font-display: swap;
+	src: url('../fonts/open-sans-greek-ext-700-italic.woff2') format('woff2');
+	unicode-range: U+1F00-1FFF;
+}
+
+@font-face {
+	font-family: 'Open Sans';
+	font-style: italic;
+	font-weight: 700;
+	font-display: swap;
+	src: url('../fonts/open-sans-greek-700-italic.woff2') format('woff2');
+	unicode-range: U+0370-0377,U+037A-037F,U+0384-038A,U+038C,U+038E-03A1,U+03A3-03FF;
+}
+
+@font-face {
+	font-family: 'Open Sans';
+	font-style: italic;
+	font-weight: 700;
+	font-display: swap;
+	src: url('../fonts/open-sans-hebrew-700-italic.woff2') format('woff2');
+	unicode-range: U+0307-0308,U+0590-05FF,U+200C-2010,U+20AA,U+25CC,U+FB1D-FB4F;
+}
+
+@font-face {
+	font-family: 'Open Sans';
+	font-style: italic;
+	font-weight: 700;
+	font-display: swap;
+	src: url('../fonts/open-sans-latin-ext-700-italic.woff2') format('woff2');
+	unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
 }
 
 @font-face {
@@ -34,38 +264,52 @@
 	font-weight: 700;
 	font-display: swap;
 	src: url('../fonts/open-sans-latin-700-italic.woff2') format('woff2');
+	unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
 }
 
 @font-face {
-	font-family: 'Karla';
+	font-family: 'Literata';
 	font-style: normal;
 	font-weight: 400;
 	font-display: swap;
-	src: url('../fonts/karla-latin-400-normal.woff2') format('woff2');
+	src: url('../fonts/literata-cyrillic-ext-400-normal.woff2') format('woff2');
+	unicode-range: U+0460-052F,U+1C80-1C8A,U+20B4,U+2DE0-2DFF,U+A640-A69F,U+FE2E-FE2F;
 }
 
 @font-face {
-	font-family: 'Karla';
-	font-style: italic;
+	font-family: 'Literata';
+	font-style: normal;
 	font-weight: 400;
 	font-display: swap;
-	src: url('../fonts/karla-latin-400-italic.woff2') format('woff2');
+	src: url('../fonts/literata-cyrillic-400-normal.woff2') format('woff2');
+	unicode-range: U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;
 }
 
 @font-face {
-	font-family: 'Karla';
+	font-family: 'Literata';
 	font-style: normal;
-	font-weight: 700;
+	font-weight: 400;
 	font-display: swap;
-	src: url('../fonts/karla-latin-700-normal.woff2') format('woff2');
+	src: url('../fonts/literata-greek-ext-400-normal.woff2') format('woff2');
+	unicode-range: U+1F00-1FFF;
 }
 
 @font-face {
-	font-family: 'Karla';
-	font-style: italic;
-	font-weight: 700;
+	font-family: 'Literata';
+	font-style: normal;
+	font-weight: 400;
 	font-display: swap;
-	src: url('../fonts/karla-latin-700-italic.woff2') format('woff2');
+	src: url('../fonts/literata-greek-400-normal.woff2') format('woff2');
+	unicode-range: U+0370-0377,U+037A-037F,U+0384-038A,U+038C,U+038E-03A1,U+03A3-03FF;
+}
+
+@font-face {
+	font-family: 'Literata';
+	font-style: normal;
+	font-weight: 400;
+	font-display: swap;
+	src: url('../fonts/literata-latin-ext-400-normal.woff2') format('woff2');
+	unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
 }
 
 @font-face {
@@ -74,6 +318,52 @@
 	font-weight: 400;
 	font-display: swap;
 	src: url('../fonts/literata-latin-400-normal.woff2') format('woff2');
+	unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+
+@font-face {
+	font-family: 'Literata';
+	font-style: italic;
+	font-weight: 400;
+	font-display: swap;
+	src: url('../fonts/literata-cyrillic-ext-400-italic.woff2') format('woff2');
+	unicode-range: U+0460-052F,U+1C80-1C8A,U+20B4,U+2DE0-2DFF,U+A640-A69F,U+FE2E-FE2F;
+}
+
+@font-face {
+	font-family: 'Literata';
+	font-style: italic;
+	font-weight: 400;
+	font-display: swap;
+	src: url('../fonts/literata-cyrillic-400-italic.woff2') format('woff2');
+	unicode-range: U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;
+}
+
+@font-face {
+	font-family: 'Literata';
+	font-style: italic;
+	font-weight: 400;
+	font-display: swap;
+	src: url('../fonts/literata-greek-ext-400-italic.woff2') format('woff2');
+	unicode-range: U+1F00-1FFF;
+}
+
+@font-face {
+	font-family: 'Literata';
+	font-style: italic;
+	font-weight: 400;
+	font-display: swap;
+	src: url('../fonts/literata-greek-400-italic.woff2') format('woff2');
+	unicode-range: U+0370-0377,U+037A-037F,U+0384-038A,U+038C,U+038E-03A1,U+03A3-03FF;
+}
+
+@font-face {
+	font-family: 'Literata';
+	font-style: italic;
+	font-weight: 400;
+	font-display: swap;
+	src: url('../fonts/literata-latin-ext-400-italic.woff2') format('woff2');
+	unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
 }
 
 @font-face {
@@ -82,6 +372,52 @@
 	font-weight: 400;
 	font-display: swap;
 	src: url('../fonts/literata-latin-400-italic.woff2') format('woff2');
+	unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+
+@font-face {
+	font-family: 'Literata';
+	font-style: normal;
+	font-weight: 700;
+	font-display: swap;
+	src: url('../fonts/literata-cyrillic-ext-700-normal.woff2') format('woff2');
+	unicode-range: U+0460-052F,U+1C80-1C8A,U+20B4,U+2DE0-2DFF,U+A640-A69F,U+FE2E-FE2F;
+}
+
+@font-face {
+	font-family: 'Literata';
+	font-style: normal;
+	font-weight: 700;
+	font-display: swap;
+	src: url('../fonts/literata-cyrillic-700-normal.woff2') format('woff2');
+	unicode-range: U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;
+}
+
+@font-face {
+	font-family: 'Literata';
+	font-style: normal;
+	font-weight: 700;
+	font-display: swap;
+	src: url('../fonts/literata-greek-ext-700-normal.woff2') format('woff2');
+	unicode-range: U+1F00-1FFF;
+}
+
+@font-face {
+	font-family: 'Literata';
+	font-style: normal;
+	font-weight: 700;
+	font-display: swap;
+	src: url('../fonts/literata-greek-700-normal.woff2') format('woff2');
+	unicode-range: U+0370-0377,U+037A-037F,U+0384-038A,U+038C,U+038E-03A1,U+03A3-03FF;
+}
+
+@font-face {
+	font-family: 'Literata';
+	font-style: normal;
+	font-weight: 700;
+	font-display: swap;
+	src: url('../fonts/literata-latin-ext-700-normal.woff2') format('woff2');
+	unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
 }
 
 @font-face {
@@ -90,6 +426,52 @@
 	font-weight: 700;
 	font-display: swap;
 	src: url('../fonts/literata-latin-700-normal.woff2') format('woff2');
+	unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+
+@font-face {
+	font-family: 'Literata';
+	font-style: italic;
+	font-weight: 700;
+	font-display: swap;
+	src: url('../fonts/literata-cyrillic-ext-700-italic.woff2') format('woff2');
+	unicode-range: U+0460-052F,U+1C80-1C8A,U+20B4,U+2DE0-2DFF,U+A640-A69F,U+FE2E-FE2F;
+}
+
+@font-face {
+	font-family: 'Literata';
+	font-style: italic;
+	font-weight: 700;
+	font-display: swap;
+	src: url('../fonts/literata-cyrillic-700-italic.woff2') format('woff2');
+	unicode-range: U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116;
+}
+
+@font-face {
+	font-family: 'Literata';
+	font-style: italic;
+	font-weight: 700;
+	font-display: swap;
+	src: url('../fonts/literata-greek-ext-700-italic.woff2') format('woff2');
+	unicode-range: U+1F00-1FFF;
+}
+
+@font-face {
+	font-family: 'Literata';
+	font-style: italic;
+	font-weight: 700;
+	font-display: swap;
+	src: url('../fonts/literata-greek-700-italic.woff2') format('woff2');
+	unicode-range: U+0370-0377,U+037A-037F,U+0384-038A,U+038C,U+038E-03A1,U+03A3-03FF;
+}
+
+@font-face {
+	font-family: 'Literata';
+	font-style: italic;
+	font-weight: 700;
+	font-display: swap;
+	src: url('../fonts/literata-latin-ext-700-italic.woff2') format('woff2');
+	unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
 }
 
 @font-face {
@@ -98,6 +480,79 @@
 	font-weight: 700;
 	font-display: swap;
 	src: url('../fonts/literata-latin-700-italic.woff2') format('woff2');
+	unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+
+@font-face {
+	font-family: 'Karla';
+	font-style: normal;
+	font-weight: 400;
+	font-display: swap;
+	src: url('../fonts/karla-latin-ext-400-normal.woff2') format('woff2');
+	unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+
+@font-face {
+	font-family: 'Karla';
+	font-style: normal;
+	font-weight: 400;
+	font-display: swap;
+	src: url('../fonts/karla-latin-400-normal.woff2') format('woff2');
+	unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+
+@font-face {
+	font-family: 'Karla';
+	font-style: italic;
+	font-weight: 400;
+	font-display: swap;
+	src: url('../fonts/karla-latin-ext-400-italic.woff2') format('woff2');
+	unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+
+@font-face {
+	font-family: 'Karla';
+	font-style: italic;
+	font-weight: 400;
+	font-display: swap;
+	src: url('../fonts/karla-latin-400-italic.woff2') format('woff2');
+	unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+
+@font-face {
+	font-family: 'Karla';
+	font-style: normal;
+	font-weight: 700;
+	font-display: swap;
+	src: url('../fonts/karla-latin-ext-700-normal.woff2') format('woff2');
+	unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+
+@font-face {
+	font-family: 'Karla';
+	font-style: normal;
+	font-weight: 700;
+	font-display: swap;
+	src: url('../fonts/karla-latin-700-normal.woff2') format('woff2');
+	unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
+}
+
+@font-face {
+	font-family: 'Karla';
+	font-style: italic;
+	font-weight: 700;
+	font-display: swap;
+	src: url('../fonts/karla-latin-ext-700-italic.woff2') format('woff2');
+	unicode-range: U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF;
+}
+
+@font-face {
+	font-family: 'Karla';
+	font-style: italic;
+	font-weight: 700;
+	font-display: swap;
+	src: url('../fonts/karla-latin-700-italic.woff2') format('woff2');
+	unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
 }
 
 @font-face {
@@ -201,11 +656,12 @@ article.reader-content .reader-bookmark-spot {
 	-webkit-tap-highlight-color: transparent;
 }
 
-/* The ribbon */
+/* The ribbon; at the start of the line, which is the right in right-to-left
+   text (books from readers' files, ts/import.ts), as are the insets below */
 .reader-bookmark-spot::before {
 	position: absolute;
 	top: 0;
-	left: 0;
+	inset-inline-start: 0;
 	width: 0.5em;
 	height: 100%;
 	background: transparent;
@@ -233,11 +689,11 @@ p.reader-bookmarked > .reader-bookmark-spot::before {
 }
 
 article.reader-content p.reader-verse {
-	padding-left: var(--reader-spot-width);
+	padding-inline-start: var(--reader-spot-width);
 }
 
 p.reader-verse > .reader-bookmark-spot {
-	margin-left: calc(-1 * var(--reader-spot-width));
+	margin-inline-start: calc(-1 * var(--reader-spot-width));
 }
 
 article.reader-content p[id^="reader-paragraph-"] {
@@ -666,6 +1122,26 @@ body > article:not(.reader-content) .icon.md-lit {
 		--reader-surface: #25282a;
 		--reader-text: #eee;
 		--reader-accent-text: #26a69a;
+	}
+}
+
+/* A book from the reader's own device (/local/, ts/import.ts): plum in
+   place of teal, so its pages, and screenshots of them, do not pass for
+   the site's own books. More contrast than the teal: 7.6:1 behind white
+   text and as text on white, 7.8:1 as text on the dark page. */
+:root:has(.reader-toolbar--local) {
+	--reader-accent: #7b3f6e;
+	--reader-accent-hover: #69345e;
+	--reader-accent-text: #7b3f6e;
+}
+
+:root[data-reader-theme="dark"]:has(.reader-toolbar--local) {
+	--reader-accent-text: #d79bc8;
+}
+
+@media (prefers-color-scheme: dark) {
+	:root[data-reader-theme="system"]:has(.reader-toolbar--local) {
+		--reader-accent-text: #d79bc8;
 	}
 }
 
@@ -1381,9 +1857,45 @@ html:not([data-reader-paged="true"]) .reader-running-head {
 	display: none;
 }
 
+/* A book from the reader's own device: "Your file" leads the running head,
+   in the accent colour and never dropped, so it shows in a screenshot,
+   full screen included */
+.reader-local-badge {
+	display: inline-flex;
+	flex: none;
+	align-items: center;
+	gap: 0.25em;
+	color: var(--reader-accent-text);
+	font-weight: 600;
+}
+
+.reader-local-badge-icon {
+	font-size: 1.15em;
+}
+
+.reader-local-sep {
+	flex: none;
+}
+
+/* The note on a book's contents page saying where it came from */
+.reader-local-note {
+	margin: 0.75rem 0;
+	padding: 0.6rem 0.9rem;
+	border-left: 4px solid var(--reader-accent);
+	background: rgb(128 128 128 / 10%);
+	font-size: 0.9em;
+}
+
 /* Scroll mode: the text starts below it */
 html:not([data-reader-paged="true"]) article.reader-content {
 	padding-top: var(--reader-head-space);
+}
+
+/* The contents page of a book from the reader's own file (ts/import.ts)
+   has the running head too, though it is a list, not text to read (never
+   in page mode): its note and chapters start below it */
+body > article.reader-local:not(.reader-content) {
+	padding-top: calc(var(--reader-head-space) + 0.5rem);
 }
 
 /* Full screen, wider screens: in the top row, kept clear of the four
@@ -1448,6 +1960,98 @@ html[data-reader-paged="true"] article.reader-content :is(h1, h2, h3, h4) {
 	break-after: avoid;
 }
 
+/* Pictures (in books from readers' own files, ts/import.ts): never wider
+   than the text, keeping their shape, so a wide figure does not run on
+   into the next pages; a paragraph that is only a picture centres it */
+article.reader-content img {
+	max-width: 100%;
+	height: auto;
+}
+
+article.reader-content p.reader-picture {
+	text-align: center;
+	text-indent: 0;
+}
+
+/* A picture shown smaller than it is opens full screen (ts/picture-viewer.ts) */
+article.reader-content img.reader-zoomable {
+	cursor: zoom-in;
+}
+
+article.reader-content img.reader-zoomable:focus-visible {
+	outline: 2px solid var(--reader-accent-text);
+	outline-offset: 2px;
+}
+
+/* The viewer: the whole screen, dark, the picture centred and scrollable
+   when shown at its full size. Pinch zoom still works on touch screens. */
+.reader-picture-viewer {
+	position: fixed;
+	inset: 0;
+	width: 100vw;
+	height: 100vh;
+	height: 100dvh;
+	max-width: none;
+	max-height: none;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	background: rgb(0 0 0 / 94%);
+	color: #fff;
+	overflow: hidden;
+}
+
+.reader-picture-viewer::backdrop {
+	background: transparent;
+}
+
+.reader-picture-frame {
+	display: flex;
+	width: 100%;
+	height: 100%;
+	overflow: auto;
+	overscroll-behavior: contain;
+}
+
+/* margin: auto centres it, and still lets a picture larger than the screen
+   scroll to its edges (centring with flex alignment would cut them off) */
+.reader-picture-full {
+	flex: none;
+	margin: auto;
+	max-width: none;
+	background: #fff;
+}
+
+.reader-picture-can-zoom .reader-picture-full {
+	cursor: zoom-in;
+}
+
+.reader-picture-can-zoom.reader-picture-zoomed .reader-picture-full {
+	cursor: zoom-out;
+}
+
+.reader-picture-close {
+	position: absolute;
+	top: calc(0.5rem + env(safe-area-inset-top, 0px));
+	right: calc(0.5rem + env(safe-area-inset-right, 0px));
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 44px;
+	height: 44px;
+	padding: 0;
+	border: 1px solid rgb(255 255 255 / 40%);
+	border-radius: 50%;
+	background: rgb(0 0 0 / 55%);
+	color: #fff;
+}
+
+.reader-picture-close:hover,
+.reader-picture-close:focus-visible {
+	background: rgb(0 0 0 / 80%);
+	color: #fff;
+}
+
 html[data-reader-paged="true"] article.reader-content img {
 	max-height: calc(100vh - var(--reader-toolbar-height) - var(--reader-progress-height) - 3rem - var(--reader-head-space));
 	object-fit: contain;
@@ -1476,6 +2080,28 @@ html[data-reader-paged="true"][data-reader-turn-zone="prev"][data-reader-no-prev
 html[data-reader-paged="true"][data-reader-turn-zone="next"][data-reader-no-next="true"],
 html[data-reader-paged="true"][data-reader-turn-zone="next"][data-reader-no-next="true"] article.reader-content {
 	cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23bdbdbd' stroke='white' stroke-width='2'/%3E%3Cpath transform='translate(4 4)' fill='white' d='M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z'/%3E%3C/svg%3E") 16 16, not-allowed;
+}
+
+/* Right-to-left text (reader-mode.ts): the previous page is to the right
+   and the next to the left, so the arrows point the other way */
+html[data-reader-paged="true"][data-reader-rtl="true"][data-reader-turn-zone="prev"],
+html[data-reader-paged="true"][data-reader-rtl="true"][data-reader-turn-zone="prev"] article.reader-content {
+	cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%2300796b' stroke='white' stroke-width='2'/%3E%3Cpath transform='translate(4 4)' fill='white' d='M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z'/%3E%3C/svg%3E") 16 16, e-resize;
+}
+
+html[data-reader-paged="true"][data-reader-rtl="true"][data-reader-turn-zone="next"],
+html[data-reader-paged="true"][data-reader-rtl="true"][data-reader-turn-zone="next"] article.reader-content {
+	cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%2300796b' stroke='white' stroke-width='2'/%3E%3Cpath transform='translate(4 4)' fill='white' d='M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z'/%3E%3C/svg%3E") 16 16, w-resize;
+}
+
+html[data-reader-paged="true"][data-reader-rtl="true"][data-reader-turn-zone="prev"][data-reader-no-prev="true"],
+html[data-reader-paged="true"][data-reader-rtl="true"][data-reader-turn-zone="prev"][data-reader-no-prev="true"] article.reader-content {
+	cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23bdbdbd' stroke='white' stroke-width='2'/%3E%3Cpath transform='translate(4 4)' fill='white' d='M12 4l-1.41 1.41L16.17 11H4v2h12.17l-5.58 5.59L12 20l8-8z'/%3E%3C/svg%3E") 16 16, not-allowed;
+}
+
+html[data-reader-paged="true"][data-reader-rtl="true"][data-reader-turn-zone="next"][data-reader-no-next="true"],
+html[data-reader-paged="true"][data-reader-rtl="true"][data-reader-turn-zone="next"][data-reader-no-next="true"] article.reader-content {
+	cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23bdbdbd' stroke='white' stroke-width='2'/%3E%3Cpath transform='translate(4 4)' fill='white' d='M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z'/%3E%3C/svg%3E") 16 16, not-allowed;
 }
 
 /* Taps in the margins turn pages: no double-tap zoom, which also removes the
@@ -1542,7 +2168,7 @@ html[data-reader-paged="true"] body {
 }
 
 .reader-progress-end {
-	text-align: right;
+	text-align: end;   /* right; left for right-to-left text (reader-mode.ts) */
 }
 
 .reader-progress-middle {
@@ -1999,8 +2625,8 @@ html:not(.js) #sidebar-links .reader-bar-item {
 	background: rgb(128 128 128 / 12%);
 }
 
-/* My books: Continue reading (ts/reading-progress.ts), Saved for offline
-   reading, and how to install the site as an app, each under a heading */
+/* My books: the list of books (ts/my-books.ts), and how to install the
+   site as an app under its own heading */
 .reader-mybooks-section,
 .reader-saved-help {
 	margin-top: 1.5rem;
@@ -2036,8 +2662,8 @@ html:not(.js) #sidebar-links .reader-bar-item {
 	border-top: 1px solid rgb(128 128 128 / 30%);
 }
 
-/* A book in either list: its details across the full width, its buttons
-   underneath */
+/* A book: its author and title across the full width, its rows (below),
+   and its buttons underneath */
 .reader-saved-book {
 	display: flex;
 	flex-direction: column;
@@ -2124,76 +2750,199 @@ html:not(.js) #sidebar-links .reader-bar-item {
 	font-size: 0.9rem;
 }
 
-.reader-saved-actions .reader-share-group {
-	font-size: 0.9rem;
+/* "Open a book file…" (ts/my-books.ts, ts/import.ts): the button, what it
+   takes, and how the last file went */
+.reader-import {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 0.25rem 0.75rem;
+	margin: 1rem 0 0;
 }
 
-.reader-saved-actions .reader-share-group button {
-	padding: 0.2rem 0.6rem;
-}
-
-/* When it was read, bookmarked or saved: the end of the button row */
-.reader-saved-when {
-	margin-left: auto;
+.reader-import-help,
+.reader-import-status {
+	flex: 1 1 16rem;
+	margin: 0;
 	font-size: 0.85rem;
+	opacity: 0.8;
+}
+
+.reader-import-status {
+	flex-basis: 100%;
+	opacity: 1;
+}
+
+.reader-import-status:empty {
+	display: none;
+}
+
+/* "Sort by" above the list on My books, at its right edge */
+.reader-shelf-sort {
+	display: flex;
+	justify-content: flex-end;
+	margin: 0.75rem 0 -0.5rem;
+	font-size: 0.85rem;
+}
+
+.reader-shelf-sort select {
+	margin-inline-start: 0.35em;
+	padding: 0.15rem 0.3rem;
+	border: 1px solid rgb(128 128 128 / 50%);
+	border-radius: 0.35rem;
+	background: var(--reader-page);
+	color: inherit;
+	font: inherit;
+}
+
+/* An author on My books (ts/my-books.ts): the name once, then each of
+   their books as an outline item, "– Title", its rows and buttons in line
+   with the title. No rules between an author's books; one under the whole
+   group. */
+.reader-shelf-author {
+	padding: 0.5rem 0 0.15rem;
+	border-bottom: 1px solid rgb(128 128 128 / 30%);
+}
+
+body > article .reader-shelf-author-name {
+	margin: 0;
+	font-size: 0.9em;
+	font-weight: normal;
+	line-height: 1.5;
 	opacity: 0.75;
+}
+
+.reader-shelf-author-name a {
+	color: inherit;
+	text-decoration: none;
+}
+
+.reader-shelf-author-name a:hover,
+.reader-shelf-author-name a:focus-visible {
+	text-decoration: underline;
+}
+
+.reader-saved-books.reader-shelf-author-books {
+	margin: 0;
+	padding-inline-start: 0.6em;
+	border-top: 0;
+}
+
+.reader-shelf-author-books > .reader-saved-book {
+	padding: 0.15rem 0 0.4rem;
+	border-bottom: 0;
+}
+
+.reader-shelf-dash {
+	flex: none;
+	opacity: 0.75;
+}
+
+/* In line with the title, after "– " */
+.reader-shelf-grouped > .reader-shelf-rows,
+.reader-shelf-grouped > .reader-saved-actions {
+	padding-inline-start: 1.05em;
+}
+
+/* The rows of a book on My books, one for each thing the reader has of
+   it: the reading place, each bookmark, the saved copy. Each opens with an
+   icon saying which (the key above the list names them), then its line
+   and the paragraph's opening words, cut short on one line each, when, and
+   small icon-only buttons. Sized against the list entry's own size
+   (body > article li). */
+.reader-shelf-key {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0.25rem 1rem;
+	margin: 0.75rem 0 0;
+	font-size: 0.85rem;
+	opacity: 0.8;
+}
+
+.reader-shelf-key > span {
 	white-space: nowrap;
 }
 
-/* Share: Book | Place, one bordered group like the buttons beside it */
-.reader-share-group {
+.reader-shelf-key .icon,
+.reader-shelf-kind .icon {
+	color: var(--reader-accent);
+}
+
+.reader-shelf-rows {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.reader-shelf-rows > .reader-shelf-row {
+	display: flex;
+	align-items: center;
+	gap: 0.5rem;
+	min-height: 2.25rem;
+	padding: 0.1rem 0;
+	font-size: 0.95rem;
+}
+
+.reader-shelf-row + .reader-shelf-row {
+	border-top: 1px dashed rgb(128 128 128 / 25%);
+}
+
+.reader-shelf-kind {
 	display: inline-flex;
-	align-items: stretch;
-	border: 1px solid rgb(128 128 128 / 50%);
-	border-radius: 0.35rem;
+	flex: none;
+}
+
+.reader-shelf-text {
+	display: flex;
+	flex: 1 1 auto;
+	flex-direction: column;
+	min-width: 0;
+}
+
+.reader-shelf-line {
 	overflow: hidden;
-	font-size: 1rem;
+	text-overflow: ellipsis;
+	white-space: nowrap;
 }
 
-.reader-share-group > .icon {
-	align-self: center;
-	margin-left: 0.8rem;
-	font-size: 1.2rem;
+.reader-shelf-when {
+	flex: none;
+	font-size: 0.8rem;
+	opacity: 0.7;
+	white-space: nowrap;
 }
 
-.reader-share-group-label {
-	align-self: center;
-	margin-left: 0.45rem;
+.reader-shelf-actions {
+	display: inline-flex;
+	flex: none;
+	gap: 0.1rem;
 }
 
-.reader-share-group button {
-	padding: 0.4rem 0.8rem;
+.reader-shelf-button {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 2.1rem;
+	height: 2.1rem;
+	padding: 0;
 	border: 0;
+	border-radius: 0.35rem;
 	background: transparent;
 	color: inherit;
-	font: inherit;
-	cursor: pointer;
+	opacity: 0.75;
 }
 
-.reader-share-group button + button {
-	border-left: 1px solid rgb(128 128 128 / 50%);
-}
-
-.reader-share-group button:hover,
-.reader-share-group button:focus-visible {
+.reader-shelf-button:hover,
+.reader-shelf-button:focus-visible {
 	background: rgb(128 128 128 / 15%);
+	color: inherit;
+	opacity: 1;
 }
 
-.reader-share-group button:focus-visible {
-	outline: 2px solid currentColor;
-	outline-offset: -2px;
-}
-
-/* Narrow lists: Chapters and Remove as icons only (their names stay for
-   screen readers and on hover), and the share group without "Share:" */
-@container reader-saved-book (max-width: 26rem) {
-	.reader-tool-compact > span,
-	.reader-share-group-label {
+/* Very narrow: the dates go (they stay in the rows' tooltips) */
+@container reader-saved-book (max-width: 20rem) {
+	.reader-shelf-when {
 		display: none;
-	}
-
-	.reader-share-group button:first-of-type {
-		margin-left: 0.2rem;
 	}
 }
 
