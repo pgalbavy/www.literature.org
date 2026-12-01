@@ -1211,38 +1211,25 @@ function importPage(template: Document, record: LocalBookRecord, page: ImportPag
   if (label && !contents) label.setAttribute("dir", "auto");
   menu?.querySelector("summary")?.setAttribute("aria-label", `Choose a chapter: ${contents ? "Chapters" : page.title}`);
   menu?.querySelector("summary")?.setAttribute("title", contents ? "Chapters" : page.title);
-  // The chapters around this one, as on the site's own books
-  // (partials/breadcrumbs.html), and a link to the rest on the contents page
   const list = menu?.querySelector(".reader-crumb-menu-list");
   const count = record.chapters.length;
   if (!contents) {
     menu?.setAttribute("data-chapter-index", String(page.chapterIndex));
     menu?.setAttribute("data-chapter-count", String(count));
   }
-  const [from, to] = importMenuWindow(page.chapterIndex, count);
-  record.chapters.slice(from, to).forEach((entry, offset) => {
+  record.chapters.forEach((entry, index) => {
     const item = doc.createElement("li");
     const link = doc.createElement("a");
     link.href = entry.url;
     link.textContent = entry.title;
     link.setAttribute("dir", "auto");
-    if (from + offset === page.chapterIndex) {
+    if (index === page.chapterIndex) {
       item.className = "reader-crumb-menu-current";
       link.setAttribute("aria-current", "page");
     }
     item.append(link);
     list?.append(item);
   });
-  if (from > 0 || to < count) {
-    const item = doc.createElement("li");
-    item.className = "reader-crumb-menu-all";
-    const link = doc.createElement("a");
-    const target = record.chapters[contents ? to : page.chapterIndex];
-    link.href = `${record.url}#${importTocId(target.url)}`;
-    link.textContent = `All ${count} chapters`;
-    item.append(link);
-    list?.append(item);
-  }
 
   // The arrows: the link, or the disabled one at either end
   const previous = contents ? undefined : record.chapters[page.chapterIndex - 1];
@@ -1323,23 +1310,6 @@ function importPage(template: Document, record: LocalBookRecord, page: ImportPag
   return `<!DOCTYPE html>\n${doc.documentElement.outerHTML}`;
 }
 
-// Books with more chapters than this list only some in the chapter
-// drop-down: CHAPTER_MENU_SPAN around the chapter showing (from the first on
-// the contents page), and a link to them all (partials/breadcrumbs.html)
-const CHAPTER_MENU_ALL = 30;
-const CHAPTER_MENU_SPAN = 15;
-
-function importMenuWindow(current: number, count: number): [number, number] {
-  if (count <= CHAPTER_MENU_ALL) return [0, count];
-  const from = Math.min(Math.max(0, current - Math.floor(CHAPTER_MENU_SPAN / 2)), count - CHAPTER_MENU_SPAN);
-  return [from, from + CHAPTER_MENU_SPAN];
-}
-
-// A chapter's entry in the contents page's list: "toc-chapter-012"
-function importTocId(url: string): string {
-  return `toc-${url.slice(url.lastIndexOf("/") + 1)}`;
-}
-
 // The contents page: the note, the book's box (for its reading place,
 // reading-progress.ts) and the chapters
 function importContents(doc: Document, record: LocalBookRecord): Node[] {
@@ -1360,7 +1330,6 @@ function importContents(doc: Document, record: LocalBookRecord): Node[] {
   list.className = "reader-list reader-chapter-list";
   for (const chapter of record.chapters) {
     const item = doc.createElement("li");
-    item.id = importTocId(chapter.url);
     const link = doc.createElement("a");
     link.className = "reader-bar-item litleft reader-button";
     link.href = chapter.url;

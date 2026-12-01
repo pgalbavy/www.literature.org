@@ -97,9 +97,8 @@ function quoted(words) {
     return /^["'“‘]/.test(words) ? words : `“${words}”`;
 }
 // Which chapter of how many, from the toolbar's chapter drop-down (a book
-// with one chapter has none). It lists only the chapters around this one in
-// a long book, so it says where they are; books opened from a file before
-// 2026-12-01 list every chapter instead.
+// with one chapter has none): its data-chapter-index and -count, or for
+// books opened from a file before 2026-12-01, its list
 function chapterPosition() {
     const menu = document.querySelector(".reader-chapter-menu");
     const index = parseInt(menu?.dataset.chapterIndex ?? "", 10);
@@ -109,7 +108,7 @@ function chapterPosition() {
     return chapterPositionFromList();
 }
 function chapterPositionFromList() {
-    const items = [...document.querySelectorAll(".reader-chapter-menu .reader-crumb-menu-list li:not(.reader-crumb-menu-all)")];
+    const items = [...document.querySelectorAll(".reader-chapter-menu .reader-crumb-menu-list li")];
     const index = items.findIndex(item => item.classList.contains("reader-crumb-menu-current"));
     return items.length > 0 && index >= 0 ? { index, count: items.length } : { index: 0, count: 1 };
 }
