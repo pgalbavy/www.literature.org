@@ -1,5 +1,8 @@
 <!DOCTYPE html>
-<html lang="en-GB" data-icon-sprite="{{ partialCached "icon-sprite-url.html" site }}" data-saved-version="{{ partialCached "saved-page-version.html" site }}" data-import-script="{{ (resources.Get "js/import.js" | resources.Copy "bundle/import.js" | minify | fingerprint).RelPermalink }}">
+{{/* data-…-script: the scripts loaded only when needed (ts/loaders.ts);
+     data-search-index: the search index (ts/search.ts). All named by a hash
+     of their content, like the bundle. */}}
+<html lang="en-GB" data-icon-sprite="{{ partialCached "icon-sprite-url.html" site }}" data-saved-version="{{ partialCached "saved-page-version.html" site }}" data-search-index="{{ partialCached "search-index-url.html" site }}" data-shelf-script="{{ partialCached "script-url.html" "my-books" "my-books" }}" data-epub-script="{{ partialCached "script-url.html" "epub" "epub" }}" data-import-script="{{ partialCached "script-url.html" "import" "import" }}">
 {{ partial "head.html" . }}
 <body>
   {{/* First stop for keyboard users; off screen until focused */}}
@@ -11,11 +14,15 @@
   {{/* One minified script, named by its content hash (see head.html). The
        files share one global scope as before. Order matters: reader-mode.js
        uses the Settings owned by reader-settings.js, as does
-       reading-progress.js; offline.js, epub.js, my-books.js
-       and search.js use its icons; page-loader.js (which loads pages in
-       place) goes last. The service worker, /sw.js, is separate. */}}
-  {{ $js := slice (resources.Get "js/hugo-nav.js") (resources.Get "js/reader-settings.js") (resources.Get "js/reader-mode.js") (resources.Get "js/reading-progress.js") (resources.Get "js/offline.js") (resources.Get "js/epub.js") (resources.Get "js/my-books.js") (resources.Get "js/picture-viewer.js") (resources.Get "js/search.js") (resources.Get "js/page-loader.js")
+       reading-progress.js; offline.js, loaders.js and search.js use its
+       icons; page-loader.js (which loads pages in place) goes last.
+       my-books.js, epub.js and import.js are loaded when needed
+       (loaders.ts). The service worker, /sw.js, is separate. */}}
+  {{ $js := slice (resources.Get "js/hugo-nav.js") (resources.Get "js/reader-settings.js") (resources.Get "js/reader-mode.js") (resources.Get "js/reading-progress.js") (resources.Get "js/offline.js") (resources.Get "js/loaders.js") (resources.Get "js/picture-viewer.js") (resources.Get "js/search.js") (resources.Get "js/page-loader.js")
      | resources.Concat "bundle/site.js" | minify | fingerprint }}
   <script src="{{ $js.RelPermalink }}" defer></script>
+  {{/* The My books page needs its own script straight away (and the service
+       worker shows this page offline in place of the home page) */}}
+  {{ if eq .RelPermalink "/saved/" }}<script src="{{ partialCached "script-url.html" "my-books" "my-books" }}" defer></script>{{ end }}
 </body>
 </html>

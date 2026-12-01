@@ -174,11 +174,22 @@ function resetSettings(): void {
 // spaces) is inset as a whole instead, with the spot in the inset, so its
 // lines stay aligned (literature.css, "Bookmark spots"). Both are in place
 // before page mode measures its pages (reader-mode.ts, activatePage()).
+//
+// Called on every scroll and page turn, so the list is kept until the page
+// changes: loading a page in place (page-loader.ts) replaces the article's
+// children, and with them its first child.
+let paragraphList: { article: HTMLElement; first: Node | null; chapter: boolean; paragraphs: HTMLParagraphElement[] } | undefined;
+
 function ensureParagraphIds(): HTMLParagraphElement[] {
   const article = readerArticle();
   if (!article) return [];
   const chapter = document.querySelector(".reader-running-head") !== null;
+  if (paragraphList && paragraphList.article === article && paragraphList.first === article.firstChild &&
+      paragraphList.chapter === chapter) {
+    return paragraphList.paragraphs;
+  }
   const paragraphs = [...article.querySelectorAll<HTMLParagraphElement>("p")];
+  paragraphList = { article, first: article.firstChild, chapter, paragraphs };
   paragraphs.forEach((paragraph, index) => {
     if (!paragraph.id) paragraph.id = `reader-paragraph-${index + 1}`;
     if (!chapter || (paragraph.firstChild as Element | null)?.classList?.contains("reader-bookmark-spot")) return;
@@ -220,18 +231,56 @@ function readingBounds(): { top: number; bottom: number; left: number; right: nu
   return { top: Math.max(0, toolbarBottom), bottom: window.innerHeight, left: 0, right: window.innerWidth };
 }
 
-// The paragraphs with some of their text on screen, in order. They come
-// one after another, so the search stops at the first one after them that
-// is not on screen.
+// The paragraphs with some of their text on screen, in order. They come one
+// after another in reading order: down the page when scrolling, and across
+// the columns (from the right in right-to-left text) in page mode. So the
+// first is found by halving (a long chapter has hundreds of paragraphs, and
+// this runs on every scroll), and the search stops at the first paragraph
+// after the area.
 function visibleParagraphs(firstOnly = false): HTMLParagraphElement[] {
   const area = readingBounds();
+  const paged = isPaged();
+  const article = readerArticle();
+  const rtl = paged && article !== null && getComputedStyle(article).direction === "rtl";
+  const paragraphs = ensureParagraphIds();
+  const boxes = (index: number): DOMRect[] =>
+    [...paragraphs[index].getClientRects()].filter(rect => rect.width > 0 || rect.height > 0);
+  // Wholly before the area: its last part ends before the area starts
+  const before = (rects: DOMRect[]): boolean => {
+    const last = rects[rects.length - 1];
+    if (!paged) return last.bottom <= area.top;
+    return rtl ? last.left >= area.right : last.right <= area.left;
+  };
+  // Wholly after it: its first part starts after the area ends
+  const after = (rects: DOMRect[]): boolean => {
+    const first = rects[0];
+    if (!paged) return first.top >= area.bottom;
+    return rtl ? first.right <= area.left : first.left >= area.right;
+  };
+
+  // The first paragraph not wholly before the area. One with no box (hidden)
+  // is judged by the next one that has.
+  let low = 0;
+  let high = paragraphs.length;
+  while (low < high) {
+    const middle = (low + high) >> 1;
+    let probe = middle;
+    let rects = boxes(probe);
+    while (rects.length === 0 && ++probe < high) rects = boxes(probe);
+    if (rects.length > 0 && before(rects)) low = probe + 1;
+    else high = middle;
+  }
+
   const found: HTMLParagraphElement[] = [];
-  for (const paragraph of ensureParagraphIds()) {
-    const onScreen = [...paragraph.getClientRects()].some((rect) =>
+  for (let index = low; index < paragraphs.length; index++) {
+    const rects = boxes(index);
+    if (rects.length === 0) continue;
+    if (after(rects)) break;
+    const onScreen = rects.some((rect) =>
       rect.bottom > area.top && rect.top < area.bottom &&
       rect.right > area.left && rect.left < area.right);
     if (onScreen) {
-      found.push(paragraph);
+      found.push(paragraphs[index]);
       if (firstOnly) break;
     } else if (found.length > 0) {
       break;
@@ -347,15 +396,7 @@ function createDialog(): void {
     resetSettings();
   });
 
-  // Click on the backdrop closes the dialog
-  dialog.addEventListener("click", (event) => {
-    if (event.target !== dialog) return;
-    const bounds = dialog.getBoundingClientRect();
-    if (event.clientX < bounds.left || event.clientX > bounds.right ||
-        event.clientY < bounds.top || event.clientY > bounds.bottom) {
-      dialog.close();
-    }
-  });
+  closeOnBackdropClick(dialog);
 
   dialog.addEventListener("change", (event) => {
     const control = event.target as HTMLInputElement;
@@ -489,31 +530,18 @@ function initializeLastLocation(atLoad = false): void {
     }
     document.getElementById(fragment)?.scrollIntoView({ block: "start" });
   }
+  // The location itself is saved with the reading place (reading-progress.ts)
+}
 
-  let savePending = false;
-  const saveVisibleParagraph = (): void => {
-    savePending = false;
-    if (!readerSettings.resumeLastLocation) return;
-    const paragraph = visibleParagraph();
-    if (!paragraph) return;
-    try {
-      const destination = new URL(window.location.href);
-      destination.hash = paragraph.id;
-      localStorage.setItem(LAST_LOCATION_KEY, `${destination.pathname}${destination.search}${destination.hash}`);
-    } catch (error) {
-      console.error("Could not save the last reading location.", error);
-    }
-  };
-  const scheduleSave = (): void => {
-    if (savePending) return;
-    savePending = true;
-    window.requestAnimationFrame(saveVisibleParagraph);
-  };
-
-  window.addEventListener("scroll", scheduleSave, { passive: true });
-  window.addEventListener(READER_PAGE_EVENT, scheduleSave);
-  window.addEventListener("pagehide", saveVisibleParagraph);
-  scheduleSave();
+// The last reading location, for the home page to reopen: called by
+// reading-progress.ts as it records the reading place in a chapter
+function saveLastLocation(address: string): void {
+  if (!readerSettings.resumeLastLocation) return;
+  try {
+    localStorage.setItem(LAST_LOCATION_KEY, address);
+  } catch (error) {
+    console.error("Could not save the last reading location.", error);
+  }
 }
 
 // ── Share button ───────────────────────────────────────────────────────

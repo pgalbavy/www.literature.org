@@ -34,7 +34,7 @@ function isPagePath(pathname) {
 function loadableInPlace(url) {
     return url.origin === window.location.origin &&
         isPagePath(url.pathname) &&
-        !url.pathname.startsWith("/templates/") &&
+        url.pathname !== LOCAL_TEMPLATE_PATH &&
         pageArticle() !== null &&
         typeof fetch === "function" && typeof DOMParser === "function" &&
         typeof history.pushState === "function";
@@ -242,6 +242,13 @@ function swapPage(page) {
     const adopt = (node) => document.importNode(node, true);
     const adoptChildren = (from) => [...from.childNodes].map(adopt);
     document.title = page.title;
+    // The search index is renamed whenever the site changes, and the old one
+    // goes: the newest page knows its name
+    const searchIndex = page.documentElement.dataset.searchIndex;
+    if (searchIndex && searchIndex !== document.documentElement.dataset.searchIndex) {
+        document.documentElement.dataset.searchIndex = searchIndex;
+        searchEntries = undefined;
+    }
     const description = page.querySelector('meta[name="description"]');
     const ownDescription = document.querySelector('meta[name="description"]');
     if (description && ownDescription)

@@ -1,7 +1,7 @@
 // picture-viewer.ts — a picture shown smaller than it is, in the text of a
 // chapter (in practice a book from the reader's own file, import.ts), opens
 // as large as the screen allows. Compiled output:
-// hugo/assets/js/picture-viewer.js (bundled after my-books.js).
+// hugo/assets/js/picture-viewer.js (bundled after loaders.js).
 //
 // Such pictures are marked "reader-zoomable": a zoom-in cursor, reachable
 // with Tab, and a click, tap, Enter or Space opens the viewer. In it the

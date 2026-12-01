@@ -1,10 +1,15 @@
-{{- /* The search index (ts/search.ts): authors, their books, and chapters
-     whose titles name something ("Chapter 19 - It Wasn't Thunder", not
-     "Chapter 19"). Kept compact, as arrays:
-       a: [name, address, [pen names]]
-       b: [title, address, author index]
-       c: [title, book index, last part of the chapter's address]
-     Addresses are as visitors see them (partials/href.html). */ -}}
+{{- /* The address of the search index (ts/search.ts), for <html
+       data-search-index> (baseof.html): authors, their books, and chapters
+       whose titles name something ("Chapter 19 - It Wasn't Thunder", not
+       "Chapter 19"). Named by a hash of its content, so it is cached for a
+       year (static/_headers, /bundle/*) and the service worker keeps only
+       the newest (sw.ts); a change to the site gets a new name. Kept
+       compact, as arrays:
+         a: [name, address, [pen names]]
+         b: [title, address, author index]
+         c: [title, book index, last part of the chapter's address]
+       Addresses are as visitors see them (partials/href.html).
+       Call with partialCached "search-index-url.html" site. */ -}}
 {{- $authors := slice -}}
 {{- $books := slice -}}
 {{- $chapters := slice -}}
@@ -25,4 +30,6 @@
 {{- end -}}
 {{- end -}}
 {{- /* Each entry is already JSON (append cannot add a list to a list) */ -}}
-{"a":[{{ delimit $authors "," | safeJS }}],"b":[{{ delimit $books "," | safeJS }}],"c":[{{ delimit $chapters "," | safeJS }}]}
+{{- $json := printf `{"a":[%s],"b":[%s],"c":[%s]}` (delimit $authors ",") (delimit $books ",") (delimit $chapters ",") -}}
+{{- $index := resources.FromString "bundle/search-index.json" $json | fingerprint -}}
+{{- return $index.RelPermalink -}}

@@ -9,6 +9,19 @@ const PAGE_LOADED_EVENT = "literature-page-loaded";
 const READER_SETTINGS_EVENT = "reader-settings-changed";
 const READER_PAGE_EVENT = "reader-page-changed";
 
+// A click on a dialog's backdrop (outside its box) closes it: Settings,
+// Info and Search
+function closeOnBackdropClick(dialog: HTMLDialogElement): void {
+  dialog.addEventListener("click", event => {
+    if (event.target !== dialog) return;
+    const bounds = dialog.getBoundingClientRect();
+    if (event.clientX < bounds.left || event.clientX > bounds.right ||
+        event.clientY < bounds.top || event.clientY > bounds.bottom) {
+      dialog.close();
+    }
+  });
+}
+
 interface Sidebar extends HTMLElement {
   dataset: DOMStringMap & {
     drawerInitialized?: string;
@@ -303,17 +316,9 @@ function initializeInfoDialog(): void {
   });
 
   dialog.addEventListener("click", event => {
-    if (event.target instanceof Element && event.target.closest(".reader-info-close")) {
-      dialog.close();
-      return;
-    }
-    if (event.target !== dialog) return;
-    const bounds = dialog.getBoundingClientRect();
-    if (event.clientX < bounds.left || event.clientX > bounds.right ||
-        event.clientY < bounds.top || event.clientY > bounds.bottom) {
-      dialog.close();
-    }
+    if (event.target instanceof Element && event.target.closest(".reader-info-close")) dialog.close();
   });
+  closeOnBackdropClick(dialog);
 
   dialog.addEventListener("close", () => {
     // The drawer may have closed meanwhile; only refocus a visible button

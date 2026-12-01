@@ -9,6 +9,19 @@ const PAGE_LOADED_EVENT = "literature-page-loaded";
 // this one loads first, so the names are defined here for all of them.
 const READER_SETTINGS_EVENT = "reader-settings-changed";
 const READER_PAGE_EVENT = "reader-page-changed";
+// A click on a dialog's backdrop (outside its box) closes it: Settings,
+// Info and Search
+function closeOnBackdropClick(dialog) {
+    dialog.addEventListener("click", event => {
+        if (event.target !== dialog)
+            return;
+        const bounds = dialog.getBoundingClientRect();
+        if (event.clientX < bounds.left || event.clientX > bounds.right ||
+            event.clientY < bounds.top || event.clientY > bounds.bottom) {
+            dialog.close();
+        }
+    });
+}
 function initializeNavigationDrawer() {
     const sidebar = document.getElementById("sidebar");
     if (!sidebar || sidebar.dataset.drawerInitialized)
@@ -294,18 +307,10 @@ function initializeInfoDialog() {
         dialog.showModal();
     });
     dialog.addEventListener("click", event => {
-        if (event.target instanceof Element && event.target.closest(".reader-info-close")) {
+        if (event.target instanceof Element && event.target.closest(".reader-info-close"))
             dialog.close();
-            return;
-        }
-        if (event.target !== dialog)
-            return;
-        const bounds = dialog.getBoundingClientRect();
-        if (event.clientX < bounds.left || event.clientX > bounds.right ||
-            event.clientY < bounds.top || event.clientY > bounds.bottom) {
-            dialog.close();
-        }
     });
+    closeOnBackdropClick(dialog);
     dialog.addEventListener("close", () => {
         // The drawer may have closed meanwhile; only refocus a visible button
         if (opener && opener.offsetParent !== null)

@@ -41,15 +41,20 @@ interface Window {
   __literatureHomeClick?: () => void;
   initializeReaderSettings?: (drawer: HTMLElement | null) => void;
   literatureReader?: LiteratureReader;
-  // Opening book files (import.ts, loaded when needed by my-books.ts)
+  // Opening book files (import.ts, loaded when needed by loaders.ts)
   literatureImport?: {
-    importFiles(files: File[], report: (message: string) => void): Promise<string[]>;
+    importFiles(files: File[], report: (message: string) => void, shell?: Document): Promise<string[]>;
     importInbox(report: (message: string) => void): Promise<void>;
+  };
+  // The My books page (my-books.ts, loaded when needed by loaders.ts)
+  literatureShelf?: {
+    show(): void;
   };
 }
 
 // A book opened from a file on the reader's device (import.ts), as kept at
-// /local/<id>/book.json and listed on My books (my-books.ts)
+// /local/<id>/book.json in LOCAL_BOOKS_CACHE_NAME and listed on My books
+// (my-books.ts)
 interface LocalBookRecord {
   id: string;
   url: string;            // "/local/<id>/", its contents page

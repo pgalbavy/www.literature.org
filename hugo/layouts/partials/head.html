@@ -96,6 +96,9 @@
           root.dataset["reader" + key.charAt(0).toUpperCase() + key.slice(1)] = value;
         }
       });
+      // The site's font is fetched early only for readers who read in it
+      // (see the preload below)
+      if (!root.dataset.readerFont || root.dataset.readerFont === "open-sans") preloadFont();
       // 6 to 32, written without "<" (which trips some HTML parsers in tools)
       if (typeof saved.size === "number" && Math.min(Math.max(saved.size, 6), 32) === saved.size) {
         root.dataset.readerSize = String(saved.size);
@@ -103,7 +106,19 @@
         // The bars follow at 40% of the rate (uiScale() in reader-settings.ts)
         root.style.setProperty("--reader-ui-scale", String(1 + (saved.size - 16) / 16 * 0.4));
       }
-    } catch (error) { /* reader-settings.js reports unreadable Settings */ }
+    } catch (error) {
+      // reader-settings.js reports unreadable Settings; the default font
+      preloadFont();
+    }
+    function preloadFont() {
+      var link = document.createElement("link");
+      link.rel = "preload";
+      link.as = "font";
+      link.type = "font/woff2";
+      link.crossOrigin = "anonymous";
+      link.href = "/fonts/open-sans-latin-400-normal.woff2";
+      document.head.appendChild(link);
+    }
   </script>
   {{/* Installable as an app (Add to Home Screen), which opens at the home
        page and so at the last reading place (reader-settings.ts); saved
@@ -116,10 +131,12 @@
   <meta name="apple-mobile-web-app-title" content="literature.org">
   <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#25282a" media="(prefers-color-scheme: dark)">
-  {{/* The font is otherwise only found after the CSS is parsed, and it is
-       needed on every page. The URL must match the one in the CSS. Icons are
-       SVG (partials/icon-sprite-url.html), so need no font. */}}
-  <link rel="preload" href="/fonts/open-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  {{/* The font is otherwise only found after the CSS is parsed. Preloaded
+       by the script above when the reader's font is the site's own (the
+       default), and always without scripts; a reader who chose another
+       font (Settings) does not need it. The URL must match the one in the
+       CSS. Icons are SVG (partials/icon-sprite-url.html), so need no font. */}}
+  <noscript><link rel="preload" href="/fonts/open-sans-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin></noscript>
   {{/* One minified stylesheet, named by its content hash so it can be cached
        for a year (static/_headers); a change gets a new name. It lives in
        /bundle/, one level down like /css/, so the CSS's ../fonts/ paths

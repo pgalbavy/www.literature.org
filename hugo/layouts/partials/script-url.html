@@ -1,0 +1,5 @@
+{{- /* The address of one of the scripts that are not in the bundle, loaded
+       when needed (ts/loaders.ts): minified and named by a hash of its
+       content, like the bundle. Call with
+       partialCached "script-url.html" "my-books" "my-books". */ -}}
+{{- return (resources.Get (printf "js/%s.js" .) | resources.Copy (printf "bundle/%s.js" .) | minify | fingerprint).RelPermalink -}}

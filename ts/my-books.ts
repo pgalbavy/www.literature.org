@@ -1,6 +1,7 @@
 // my-books.ts — the My books page (/saved/, content/saved.md): one list of
 // every book the reader has something of, whatever it is. Compiled output:
-// hugo/assets/js/my-books.js (bundled after epub.js).
+// hugo/assets/js/my-books.js, which is not in the bundle: the My books page
+// names it itself, and loaders.ts loads it when that page loads in place.
 //
 // A book is listed once, as a card under its author's name (shelfGroups()):
 // its title, then a row for each reason it is here, and its Chapters and
@@ -21,10 +22,9 @@
 // recently comes first. Everything stays in this browser.
 //
 // Books from the reader's own files have no Share: their pages are only in
-// this browser. Opening a file ("Open a book file…", a file dropped on any
-// page but a chapter, or one shared to the installed app, which arrives here as
-// ?import=shared) loads import.ts, which is not in the bundle, the first
-// time it is needed.
+// this browser. Opening a file ("Open a book file…", or a file dropped on
+// any page but a chapter or shared to the installed app, which arrive here
+// as ?import=shared) is loaders.ts's, with import.ts.
 "use strict";
 
 interface ShelfBook {
@@ -45,30 +45,48 @@ const SHELF_KINDS = {
   saved: { icon: "offline_pin", label: "Saved for offline reading" },
   local: { icon: "upload_file", label: "Your file" },
 };
-const SHELF_LOCAL_CACHE = "literature-local-v1";   // sw.ts LOCAL_CACHE, import.ts
 type ShelfKind = keyof typeof SHELF_KINDS;
 
 // A book's address, with its final "/", from any address of it
 function shelfPath(address: string): string {
-  return new URL(address, window.location.origin).pathname.replace(/(\/index)?\.html$/, "").replace(/\/?$/, "/");
+  return `${plainPath(new URL(address, window.location.origin).pathname)}/`;
+}
+
+// Books opened before their details had a cache of their own kept them
+// with their pages, where finding them meant listing every page and picture
+// of every book: moved, once
+const LOCAL_BOOKS_MOVED = "/local/moved";
+
+async function moveLocalBookRecords(records: Cache): Promise<void> {
+  if (await records.match(LOCAL_BOOKS_MOVED)) return;
+  const pages = await caches.open(LOCAL_CACHE_NAME);
+  for (const key of await pages.keys()) {
+    if (!key.url.endsWith("/book.json")) continue;
+    const response = await pages.match(key);
+    if (response) await records.put(key, response);
+    await pages.delete(key);
+  }
+  await records.put(LOCAL_BOOKS_MOVED, new Response(""));
 }
 
 // The books opened from the reader's own files (import.ts)
 async function localBooks(): Promise<LocalBookRecord[]> {
   if (!offlineSupported()) return [];
-  const cache = await caches.open(SHELF_LOCAL_CACHE);
+  const records = await caches.open(LOCAL_BOOKS_CACHE_NAME);
+  await moveLocalBookRecords(records);
+  const cache = await caches.open(LOCAL_CACHE_NAME);
   const books: LocalBookRecord[] = [];
-  for (const key of await cache.keys()) {
+  for (const key of await records.keys()) {
     if (!key.url.endsWith("/book.json")) continue;
     try {
-      const response = await cache.match(key);
+      const response = await records.match(key);
       if (!response) continue;
       const record = await response.json() as LocalBookRecord;
       // Books opened before sizes were kept: measured once, and kept
       if (typeof record.size !== "number") {
         record.size = 0;
         for (const address of record.pages) record.size += (await (await cache.match(address))?.blob())?.size ?? 0;
-        await cache.put(key, new Response(JSON.stringify(record), { headers: { "Content-Type": "application/json" } }));
+        await records.put(key, new Response(JSON.stringify(record), { headers: { "Content-Type": "application/json" } }));
       }
       books.push(record);
     } catch (error) {
@@ -86,8 +104,8 @@ function formatSize(bytes: number): string {
 // A book from the reader's file goes, and with it the place and bookmarks
 // in it, which would lead nowhere
 async function removeLocalBook(record: LocalBookRecord): Promise<void> {
-  const cache = await caches.open(SHELF_LOCAL_CACHE);
-  await cache.delete(`${record.url}book.json`);
+  await (await caches.open(LOCAL_BOOKS_CACHE_NAME)).delete(`${record.url}book.json`);
+  const cache = await caches.open(LOCAL_CACHE_NAME);
   await Promise.all(record.pages.map(address => cache.delete(address)));
   forgetProgress(record.url);
   writeBookmarks(readBookmarks().filter(mark => shelfPath(mark.book) !== record.url));
@@ -246,7 +264,10 @@ function bookmarkRow(book: ShelfBook, mark: Bookmark, share: (url: string) => vo
 function savedRow(book: ShelfBook, saved: SavedBook): HTMLLIElement {
   const epub = rowButton("file_download", `Download ${book.title} as an EPUB file`, async () => {
     epub.disabled = true;
-    try { await downloadEpub(saved, () => undefined); } catch (error) {
+    try {
+      await loadScript("epub");
+      await downloadEpub(saved, () => undefined);
+    } catch (error) {
       console.error("Could not make the EPUB.", error);
     } finally { epub.disabled = false; }
   });
@@ -511,49 +532,7 @@ async function showMyBooks(focusAfter?: string): Promise<void> {
 
 // ── Opening book files ─────────────────────────────────────────────────
 
-let importScript: Promise<void> | undefined;
-
-// import.ts, the first time it is needed (its address: baseof.html)
-function loadImportScript(): Promise<void> {
-  importScript ??= new Promise<void>((resolve, reject) => {
-    const address = document.documentElement.dataset.importScript;
-    if (!address) { reject(new Error("No import script")); return; }
-    const script = document.createElement("script");
-    script.src = address;
-    script.onload = () => resolve();
-    script.onerror = () => { importScript = undefined; reject(new Error(`Could not load ${address}`)); };
-    document.head.append(script);
-  });
-  return importScript;
-}
-
-function importSupported(): boolean {
-  return offlineSupported() && typeof DecompressionStream === "function" && Boolean(window.crypto?.subtle);
-}
-
-async function openBookFiles(work: (report: (message: string) => void) => Promise<unknown>): Promise<void> {
-  const status = document.querySelector<HTMLElement>("body > article [data-import] .reader-import-status");
-  const report = (message: string): void => { if (status) status.textContent = message; };
-  report("Opening…");
-  try {
-    await loadImportScript();
-    await work(report);
-  } catch (error) {
-    console.error("Could not open the file.", error);
-    report(navigator.onLine === false
-      ? "Could not open the file while offline: open My books once online first."
-      : "Could not open the file. Please try again.");
-  }
-  await showMyBooks();
-}
-
-function openChosenFiles(files: FileList | File[] | null | undefined): void {
-  const list = [...(files ?? [])];
-  if (list.length === 0) return;
-  void openBookFiles(report => window.literatureImport!.importFiles(list, report));
-}
-
-// "Open a book file…", and files dropped on the page; ready once per page
+// "Open a book file…" (loaders.ts opens them); ready once per page
 function initializeImport(): void {
   const page = document.querySelector<HTMLElement>("body > article [data-saved-books]");
   const box = page?.querySelector<HTMLElement>("[data-import]");
@@ -561,81 +540,44 @@ function initializeImport(): void {
   box.dataset.ready = "true";
   if (!importSupported()) return;
   box.hidden = false;
+  const status = box.querySelector<HTMLElement>(".reader-import-status");
+  if (status) status.textContent = bookFilesMessage;
   const input = box.querySelector<HTMLInputElement>("input[type=file]");
   box.querySelector("button")?.addEventListener("click", () => input?.click());
   input?.addEventListener("change", () => {
     openChosenFiles(input.files);
     input.value = "";
   });
-  // Files shared to the installed app (sw.ts keeps them for this)
+  // Files shared to the installed app or dropped on another page, waiting
+  // in the inbox (sw.ts, loaders.ts)
   const address = new URL(window.location.href);
   if (address.searchParams.get("import") === "shared") {
     address.searchParams.delete("import");
     history.replaceState(history.state, "", address.pathname + address.search + address.hash);
     void openBookFiles(report => window.literatureImport!.importInbox(report));
+  } else {
+    prepareImport();
   }
 }
 
-// Files dropped on any page but a chapter: on My books they open there;
-// elsewhere My books loads in place (page-loader.ts) and opens them, so the
-// progress and the result show where the books are. On a chapter a dropped
-// file is left to the browser, so a stray drag while reading does nothing
-// here. Set up once: pages load in place, so each drop checks the page.
-let droppedFiles: File[] | undefined;
-
-function onMyBooks(): boolean {
-  return document.querySelector("body > article [data-import]:not([hidden])") !== null;
-}
-
-// A chapter: text to read, with its running head. My books, Help and
-// Contact share the text layout but have no running head; a book's list of
-// chapters has the running head (a book from a file) but not the layout.
-function readingChapter(): boolean {
-  return document.querySelector("body > article.reader-content") !== null &&
-    document.querySelector(".reader-running-head") !== null;
-}
-
-function acceptsDroppedFiles(event: DragEvent): boolean {
-  return Boolean(event.dataTransfer?.types.includes("Files")) && importSupported() && !readingChapter();
-}
-
-function initializeDrop(): void {
-  window.addEventListener("dragover", (event: DragEvent) => {
-    if (!acceptsDroppedFiles(event)) return;
-    event.preventDefault();
-    if (event.dataTransfer) event.dataTransfer.dropEffect = "copy";
-  });
-  window.addEventListener("drop", (event: DragEvent) => {
-    if (!acceptsDroppedFiles(event)) return;
-    event.preventDefault();
-    const files = [...(event.dataTransfer?.files ?? [])];
-    if (files.length === 0) return;
-    if (onMyBooks()) {
-      openChosenFiles(files);
-    } else if (window.literatureNavigate) {
-      droppedFiles = files;
-      window.literatureNavigate(SAVED_BOOKS_PATH);
-    } else {
-      void openBookFiles(report => window.literatureImport!.importFiles(files, report))
-        .then(() => window.location.assign(SAVED_BOOKS_PATH));
-    }
-  });
-}
-
-// My books has loaded in place after a drop elsewhere: open the files
-function openDroppedFiles(): void {
-  if (!droppedFiles || !onMyBooks()) return;
-  const files = droppedFiles;
-  droppedFiles = undefined;
-  openChosenFiles(files);
+// Readers who come here may open a file, perhaps offline later: the script
+// that opens them and the shell of their pages are fetched (and so kept by
+// the service worker) once the page is settled
+function prepareImport(): void {
+  const fetchQuietly = (): void => {
+    const script = document.documentElement.dataset.importScript;
+    if (script) void fetch(script).catch(() => undefined);
+    void fetch(LOCAL_TEMPLATE_PATH, { credentials: "same-origin" }).catch(() => undefined);
+  };
+  if (typeof window.requestIdleCallback === "function") window.requestIdleCallback(fetchQuietly, { timeout: 5000 });
+  else window.setTimeout(fetchQuietly, 2000);
 }
 
 function initializeMyBooks(): void {
-  initializeDrop();
+  window.literatureShelf = { show: () => { void showMyBooks(); } };
   window.addEventListener(PAGE_LOADED_EVENT, () => {
     initializeShelfSort();
     initializeImport();
-    openDroppedFiles();
     void showMyBooks();
   });
   // Back to a page kept by the browser, or reading in another tab
