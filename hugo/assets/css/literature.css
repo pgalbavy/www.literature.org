@@ -1974,7 +1974,7 @@ article.reader-content p.reader-picture {
 }
 
 /* A picture shown smaller than it is opens full screen (ts/picture-viewer.ts) */
-article.reader-content img.reader-zoomable {
+article.reader-content img.reader-zoomable.reader-zoom-here {
 	cursor: zoom-in;
 }
 

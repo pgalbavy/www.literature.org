@@ -8,13 +8,30 @@
 // picture fits the screen; selecting it shows it at its full size, to
 // scroll (or pinch) around, centred where it was selected, and selecting
 // it again fits it back. Esc, the close button or a click outside the
-// picture closes it. Page mode does not turn the page for a click on a
-// zoomable picture (isInteractive(), reader-mode.ts). A picture inside a
-// link is left to the link (an anchor without href is not one).
+// picture closes it. In page mode only the middle of a picture opens it
+// (pictureZoomTarget), and a click or tap near its edges in the page's side
+// strips still turns the page (turnZoneAt(), reader-mode.ts), as does a
+// swipe across it. A picture inside a link is left to the link (an anchor
+// without href is not one).
 "use strict";
 
 let pictureViewer: HTMLDialogElement | undefined;
 let pictureOpener: HTMLElement | undefined;
+
+// The middle of a picture, in each direction, that opens it in page mode
+const PICTURE_ZOOM_AREA = 0.6;
+
+// The zoomable picture at a point, if the point opens it: anywhere on it when
+// scrolling, but only its middle in page mode, where a tap at the side of the
+// page turns it, and a picture (a cover, say) can fill the page.
+function pictureZoomTarget(target: EventTarget | null, x: number, y: number): HTMLImageElement | null {
+  const image = target instanceof Element ? target.closest<HTMLImageElement>("img.reader-zoomable") : null;
+  if (!image || !pagedActive) return image;
+  const box = image.getBoundingClientRect();
+  const edge = (1 - PICTURE_ZOOM_AREA) / 2;
+  return Math.abs((x - box.left) / box.width - 0.5) <= 0.5 - edge &&
+    Math.abs((y - box.top) / box.height - 0.5) <= 0.5 - edge ? image : null;
+}
 
 // Shown smaller than its own size, so there is more to see
 function pictureScaledDown(image: HTMLImageElement): boolean {
@@ -130,12 +147,17 @@ function initializePictureViewer(): void {
   // Before page mode's own click handling (a click in the margins turns
   // the page), so a picture there opens instead
   document.addEventListener("click", (event: MouseEvent) => {
-    const image = event.target instanceof Element ? event.target.closest<HTMLImageElement>("img.reader-zoomable") : null;
+    const image = pictureZoomTarget(event.target, event.clientX, event.clientY);
     if (!image || event.button !== 0) return;
     event.preventDefault();
     event.stopPropagation();
     openPictureViewer(image);
   }, true);
+  // The zoom-in pointer only where a click opens the picture
+  document.addEventListener("mousemove", (event: MouseEvent) => {
+    const image = event.target instanceof Element ? event.target.closest<HTMLElement>("img.reader-zoomable") : null;
+    if (image) image.classList.toggle("reader-zoom-here", pictureZoomTarget(image, event.clientX, event.clientY) !== null);
+  }, { passive: true });
   document.addEventListener("keydown", (event: KeyboardEvent) => {
     const image = event.target instanceof HTMLImageElement && event.target.classList.contains("reader-zoomable") ? event.target : null;
     if (!image || (event.key !== "Enter" && event.key !== " ")) return;

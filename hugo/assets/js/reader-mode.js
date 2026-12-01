@@ -450,14 +450,14 @@ function goToChapter(href, openAtEnd = false) {
 }
 function isInteractive(target) {
     return target instanceof Element &&
-        target.closest("a, button, input, select, textarea, summary, [contenteditable], .reader-bookmark-spot, .reader-zoomable") !== null;
+        target.closest("a, button, input, select, textarea, summary, [contenteditable], .reader-bookmark-spot") !== null;
 }
 // Which page-turn zone, if any, a point is in: left of the text (or its first
 // strip) turns back, right of it turns forward. The toolbar, drawer,
 // progress bar, dialogs and links are never zones.
 function turnZoneAt(x, y, target) {
     const article = pagedArticle();
-    if (!pagedActive || !article || isInteractive(target))
+    if (!pagedActive || !article || isInteractive(target) || pictureZoomTarget(target, x, y))
         return null;
     if (target instanceof Element &&
         target.closest(".reader-toolbar, #sidebar, .reader-progress-bar, dialog"))

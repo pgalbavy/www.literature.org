@@ -454,7 +454,7 @@ function goToChapter(href: string, openAtEnd = false): void {
 
 function isInteractive(target: EventTarget | null): boolean {
   return target instanceof Element &&
-    target.closest("a, button, input, select, textarea, summary, [contenteditable], .reader-bookmark-spot, .reader-zoomable") !== null;
+    target.closest("a, button, input, select, textarea, summary, [contenteditable], .reader-bookmark-spot") !== null;
 }
 
 // Which page-turn zone, if any, a point is in: left of the text (or its first
@@ -462,7 +462,7 @@ function isInteractive(target: EventTarget | null): boolean {
 // progress bar, dialogs and links are never zones.
 function turnZoneAt(x: number, y: number, target: EventTarget | null): "prev" | "next" | null {
   const article = pagedArticle();
-  if (!pagedActive || !article || isInteractive(target)) return null;
+  if (!pagedActive || !article || isInteractive(target) || pictureZoomTarget(target, x, y)) return null;
   if (target instanceof Element &&
       target.closest(".reader-toolbar, #sidebar, .reader-progress-bar, dialog")) return null;
   const box = article.getBoundingClientRect();
