@@ -1,6 +1,6 @@
 // epub.ts — a book as an EPUB file, made in the browser. Compiled output:
-// hugo/assets/js/epub.js (bundled after offline.js, whose BookInfo and
-// fetchBookPage() it uses)
+// hugo/assets/js/epub.js, which is not in the bundle: loaders.ts loads it
+// when an EPUB is asked for. It uses offline.ts's BookInfo and fetchBookPage().
 //
 // Each chapter page is fetched (from the saved copy when the book is saved
 // for offline reading), and the text of its <article> is copied into a

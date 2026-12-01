@@ -1,8 +1,7 @@
 // import.ts — opening a book file from the reader's own device: EPUB, MOBI
 // (older Kindle books), FB2, HTML or plain text. Compiled output: hugo/assets/js/import.js, which is
-// NOT in the bundle: the My books page (my-books.ts) loads it the first
-// time a file is chosen or shared to the app, from <html data-import-script>
-// (layouts/_default/baseof.html). It runs in the bundle's global scope, so
+// NOT in the bundle: loaders.ts loads it the first time a file is opened,
+// from <html data-import-script> (layouts/_default/baseof.html). It runs in the bundle's global scope, so
 // its own top-level names start with "import" or "IMPORT_".
 //
 // A file is read once, here, and turned into pages like the site's own: a
@@ -25,9 +24,9 @@
 // page) so they are not mistaken for, or shown as, literature.org's books.
 "use strict";
 
-const IMPORT_CACHE = "literature-local-v1";          // sw.ts LOCAL_CACHE
-const IMPORT_TEMPLATE = "/local/template/";          // sw.ts LOCAL_TEMPLATE
-const IMPORT_INBOX = "/local/inbox/";                // sw.ts LOCAL_INBOX
+// Its caches and addresses are offline.ts's: LOCAL_CACHE_NAME (pages and
+// pictures), LOCAL_BOOKS_CACHE_NAME (each book's details, book.json),
+// LOCAL_TEMPLATE_PATH and LOCAL_INBOX_PATH
 const IMPORT_MAX_BYTES = 200 * 1024 * 1024;
 const IMPORT_PART_CHARS = 40000;                     // text without chapters is split into parts this long
 const IMPORT_MIN_CHAPTER_CHARS = 200;                // a "chapter" with less after its heading is a contents line
@@ -1148,6 +1147,8 @@ class ImportCleaner {
     const image = this.doc.createElement("img");
     image.setAttribute("src", entry.url);
     image.alt = alt;
+    // Lazily, as its size is known before it loads (importFile()), so it
+    // takes its place in the text at once
     image.loading = "lazy";
     target.appendChild(image);
   }
@@ -1210,20 +1211,38 @@ function importPage(template: Document, record: LocalBookRecord, page: ImportPag
   if (label && !contents) label.setAttribute("dir", "auto");
   menu?.querySelector("summary")?.setAttribute("aria-label", `Choose a chapter: ${contents ? "Chapters" : page.title}`);
   menu?.querySelector("summary")?.setAttribute("title", contents ? "Chapters" : page.title);
+  // The chapters around this one, as on the site's own books
+  // (partials/breadcrumbs.html), and a link to the rest on the contents page
   const list = menu?.querySelector(".reader-crumb-menu-list");
-  record.chapters.forEach((entry, index) => {
+  const count = record.chapters.length;
+  if (!contents) {
+    menu?.setAttribute("data-chapter-index", String(page.chapterIndex));
+    menu?.setAttribute("data-chapter-count", String(count));
+  }
+  const [from, to] = importMenuWindow(page.chapterIndex, count);
+  record.chapters.slice(from, to).forEach((entry, offset) => {
     const item = doc.createElement("li");
     const link = doc.createElement("a");
     link.href = entry.url;
     link.textContent = entry.title;
     link.setAttribute("dir", "auto");
-    if (index === page.chapterIndex) {
+    if (from + offset === page.chapterIndex) {
       item.className = "reader-crumb-menu-current";
       link.setAttribute("aria-current", "page");
     }
     item.append(link);
     list?.append(item);
   });
+  if (from > 0 || to < count) {
+    const item = doc.createElement("li");
+    item.className = "reader-crumb-menu-all";
+    const link = doc.createElement("a");
+    const target = record.chapters[contents ? to : page.chapterIndex];
+    link.href = `${record.url}#${importTocId(target.url)}`;
+    link.textContent = `All ${count} chapters`;
+    item.append(link);
+    list?.append(item);
+  }
 
   // The arrows: the link, or the disabled one at either end
   const previous = contents ? undefined : record.chapters[page.chapterIndex - 1];
@@ -1304,6 +1323,23 @@ function importPage(template: Document, record: LocalBookRecord, page: ImportPag
   return `<!DOCTYPE html>\n${doc.documentElement.outerHTML}`;
 }
 
+// Books with more chapters than this list only some in the chapter
+// drop-down: CHAPTER_MENU_SPAN around the chapter showing (from the first on
+// the contents page), and a link to them all (partials/breadcrumbs.html)
+const CHAPTER_MENU_ALL = 30;
+const CHAPTER_MENU_SPAN = 15;
+
+function importMenuWindow(current: number, count: number): [number, number] {
+  if (count <= CHAPTER_MENU_ALL) return [0, count];
+  const from = Math.min(Math.max(0, current - Math.floor(CHAPTER_MENU_SPAN / 2)), count - CHAPTER_MENU_SPAN);
+  return [from, from + CHAPTER_MENU_SPAN];
+}
+
+// A chapter's entry in the contents page's list: "toc-chapter-012"
+function importTocId(url: string): string {
+  return `toc-${url.slice(url.lastIndexOf("/") + 1)}`;
+}
+
 // The contents page: the note, the book's box (for its reading place,
 // reading-progress.ts) and the chapters
 function importContents(doc: Document, record: LocalBookRecord): Node[] {
@@ -1324,6 +1360,7 @@ function importContents(doc: Document, record: LocalBookRecord): Node[] {
   list.className = "reader-list reader-chapter-list";
   for (const chapter of record.chapters) {
     const item = doc.createElement("li");
+    item.id = importTocId(chapter.url);
     const link = doc.createElement("a");
     link.className = "reader-bar-item litleft reader-button";
     link.href = chapter.url;
@@ -1343,9 +1380,24 @@ async function importHash(bytes: ImportBytes): Promise<string> {
 }
 
 async function importTemplate(): Promise<Document> {
-  const response = await fetch(IMPORT_TEMPLATE, { credentials: "same-origin" });
+  const response = await fetch(LOCAL_TEMPLATE_PATH, { credentials: "same-origin" });
   if (!response.ok) throw new ImportError("this needs a connection the first time: please try again online");
   return new DOMParser().parseFromString(await response.text(), "text/html");
+}
+
+// A picture's own size, so its page can make room for it before it loads
+async function importPictureSize(blob: Blob): Promise<{ width: number; height: number } | null> {
+  const url = URL.createObjectURL(blob);
+  try {
+    const image = new Image();
+    image.src = url;
+    await image.decode();
+    return image.naturalWidth > 0 && image.naturalHeight > 0 ? { width: image.naturalWidth, height: image.naturalHeight } : null;
+  } catch (_) {
+    return null;   // not a picture this browser can show; it shows as before
+  } finally {
+    URL.revokeObjectURL(url);
+  }
 }
 
 // Opens one file: reads it, makes its pages and keeps them. Returns what
@@ -1355,8 +1407,10 @@ async function importFile(file: File, template: Document): Promise<string> {
   if (book.chapters.length === 0) throw new ImportError("it has no text");
   const id = await importHash(bytes);
   const base = `/local/${id}/`;
-  const cache = await caches.open(IMPORT_CACHE);
-  const existing = await cache.match(`${base}book.json`);
+  const cache = await caches.open(LOCAL_CACHE_NAME);
+  const records = await caches.open(LOCAL_BOOKS_CACHE_NAME);
+  // (book.json was kept with the pages until 2026-12-01: my-books.ts moves it)
+  const existing = await records.match(`${base}book.json`) ?? await cache.match(`${base}book.json`);
   if (existing) {
     const known = await existing.json() as LocalBookRecord;
     return `${known.title} is already in My books.`;
@@ -1407,10 +1461,21 @@ async function importFile(file: File, template: Document): Promise<string> {
     record.size += blob.size;
   };
   try {
+    const sizes = new Map<string, { width: number; height: number }>();
     for (const [source, picture] of cleaner.pictures) {
-      const extension = picture.url.split(".").pop()!;
-      const blob = picture.blob ?? new Blob([await book.zip!.read(source)]);
-      await put(picture.url, blob, IMPORT_PICTURE_TYPES[extension]);
+      const type = IMPORT_PICTURE_TYPES[picture.url.split(".").pop()!];
+      const blob = picture.blob ?? new Blob([await book.zip!.read(source)], { type });
+      await put(picture.url, blob, type);
+      const size = await importPictureSize(blob);
+      if (size) sizes.set(picture.url, size);
+    }
+    for (const fragment of texts) {
+      fragment.querySelectorAll("img").forEach(image => {
+        const size = sizes.get(image.getAttribute("src") ?? "");
+        if (!size) return;
+        image.setAttribute("width", String(size.width));
+        image.setAttribute("height", String(size.height));
+      });
     }
     for (const [index, chapter] of record.chapters.entries()) {
       await put(chapter.url, importPage(template, record, { title: chapter.title, chapterIndex: index, content: [...texts[index].childNodes] }),
@@ -1419,7 +1484,7 @@ async function importFile(file: File, template: Document): Promise<string> {
     await put(base, importPage(template, record, { title: record.title, chapterIndex: -1, content: importContents(template, record) }),
       "text/html; charset=utf-8");
     // Last, so a book is only listed once all of it is here
-    await cache.put(`${base}book.json`, new Response(JSON.stringify(record), { headers: { "Content-Type": "application/json" } }));
+    await records.put(`${base}book.json`, new Response(JSON.stringify(record), { headers: { "Content-Type": "application/json" } }));
   } catch (error) {
     await Promise.all(record.pages.map(address => cache.delete(address)));
     if ((error as Error).name === "QuotaExceededError") throw new ImportError("this browser has no room left to keep it");
@@ -1429,17 +1494,22 @@ async function importFile(file: File, template: Document): Promise<string> {
   return `Opened ${record.title}: ${record.chapters.length} ${record.chapters.length === 1 ? "chapter" : "chapters"}.`;
 }
 
-// Opens each file in turn, saying how each went
-async function importFiles(files: File[], report: (message: string) => void): Promise<string[]> {
-  const opened: string[] = [];
-  if (files.length === 0) return opened;
-  let template: Document;
+// The shell of the pages, or null after saying why there is none
+async function importTemplateFor(files: File[], report: (message: string) => void): Promise<Document | null> {
   try {
-    template = await importTemplate();
+    return await importTemplate();
   } catch (error) {
     report(`Could not open ${files.length === 1 ? files[0].name : "the files"}: ${error instanceof ImportError ? error.message : "please try again online"}.`);
-    return opened;
+    return null;
   }
+}
+
+// Opens each file in turn, saying how each went
+async function importFiles(files: File[], report: (message: string) => void, shell?: Document): Promise<string[]> {
+  const opened: string[] = [];
+  if (files.length === 0) return opened;
+  const template = shell ?? await importTemplateFor(files, report);
+  if (!template) return opened;
   const messages: string[] = [];
   for (const file of files) {
     report(`Opening ${file.name}…`);
@@ -1456,9 +1526,10 @@ async function importFiles(files: File[], report: (message: string) => void): Pr
 }
 
 // Files shared to the installed app, waiting in the inbox (sw.ts)
+// They stay there if the files cannot be opened yet (no shell of the pages)
 async function importInbox(report: (message: string) => void): Promise<void> {
-  const cache = await caches.open(IMPORT_CACHE);
-  const keys = (await cache.keys()).filter(key => new URL(key.url).pathname.startsWith(IMPORT_INBOX));
+  const cache = await caches.open(LOCAL_CACHE_NAME);
+  const keys = (await cache.keys()).filter(key => new URL(key.url).pathname.startsWith(LOCAL_INBOX_PATH));
   const files: File[] = [];
   for (const key of keys) {
     const response = await cache.match(key);
@@ -1466,7 +1537,10 @@ async function importInbox(report: (message: string) => void): Promise<void> {
     const name = decodeURIComponent(response.headers.get("X-File-Name") ?? "shared file");
     files.push(new File([await response.blob()], name, { type: response.headers.get("Content-Type") ?? "" }));
   }
-  await importFiles(files, report);
+  if (files.length === 0) return;
+  const template = await importTemplateFor(files, report);
+  if (!template) return;
+  await importFiles(files, report, template);
   await Promise.all(keys.map(key => cache.delete(key)));
 }
 

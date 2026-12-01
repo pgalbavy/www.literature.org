@@ -61,7 +61,9 @@
       {{ if $isBook }}{{ partial "book-tools.html" . }}{{ end }}
       <ul class="reader-list{{ if $isBook }} reader-chapter-list{{ end }}">
         {{ range .Pages.ByWeight }}
-        <li>
+        {{/* A chapter's entry is where the chapter drop-down's "All N
+             chapters" leads (partials/breadcrumbs.html) */}}
+        <li{{ if $isBook }} id="toc-{{ path.Base (partial "href.html" .RelPermalink) }}"{{ end }}>
           <a class="reader-bar-item litleft reader-button" href="{{ partial "href.html" .RelPermalink }}">
             {{/* Authors and books are both sections of "authors", so tell
                  them apart by depth: /authors/<author>/ is an author,

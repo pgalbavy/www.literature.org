@@ -10,12 +10,19 @@
 // and the book's details into LIBRARY_CACHE, which the My books page
 // (/saved/, content/saved.md, my-books.ts) lists. Everything stays in this browser.
 "use strict";
-// Shared with sw.ts
+// Shared with sw.ts, and with the other scripts (one global scope)
 const OFFLINE_BOOKS_CACHE = "literature-books-v1";
 const OFFLINE_ASSETS_CACHE = "literature-assets-v1";
 const OFFLINE_LIBRARY_CACHE = "literature-library-v1";
+const LOCAL_CACHE_NAME = "literature-local-v1"; // books from the reader's files (import.ts)
+const LOCAL_BOOKS_CACHE_NAME = "literature-local-books-v1"; // their details (my-books.ts)
+const LOCAL_INBOX_PATH = "/local/inbox/"; // files waiting to be opened (loaders.ts)
+const LOCAL_TEMPLATE_PATH = "/local/template/"; // the shell of their pages
 const SAVED_BOOKS_PATH = "/saved/";
 const SAVE_CONCURRENCY = 4;
+// Pages fetched in bulk, to save a book or make an EPUB: the service worker
+// does not keep them as recently read pages (sw.ts BULK_HEADER)
+const BULK_FETCH = { credentials: "same-origin", headers: { "X-Literature-Bulk": "1" } };
 function offlineSupported() {
     return "serviceWorker" in navigator && typeof caches !== "undefined" && window.isSecureContext;
 }
@@ -138,6 +145,8 @@ function pageAssets() {
     document.querySelectorAll('link[rel="stylesheet"], link[rel="preload"]').forEach(link => add(link.href));
     document.querySelectorAll("script[src]").forEach(script => add(script.src));
     add(document.documentElement.dataset.iconSprite);
+    // Not used by the page yet, but needed to make an EPUB of a saved book offline
+    add(document.documentElement.dataset.epubScript);
     if (typeof performance?.getEntriesByType === "function") {
         performance.getEntriesByType("resource").forEach(entry => add(entry.name));
     }
@@ -167,7 +176,7 @@ async function saveBook(book, progress, signal) {
             if (signal.aborted)
                 throw new DOMException("Cancelled", "AbortError");
             const page = pages[next++];
-            const response = await fetch(page, { signal, credentials: "same-origin" });
+            const response = await fetch(page, { ...BULK_FETCH, signal });
             if (!response.ok)
                 throw new Error(`${page}: HTTP ${response.status}`);
             await cache.put(page, await storableResponse(response));
@@ -216,7 +225,7 @@ async function fetchBookPage(url) {
         if (saved)
             return saved.text();
     }
-    const response = await fetch(url, { credentials: "same-origin" });
+    const response = await fetch(url, BULK_FETCH);
     if (!response.ok)
         throw new Error(`${url}: HTTP ${response.status}`);
     return response.text();
@@ -263,8 +272,7 @@ function toolButton(className, icon, label) {
     const button = document.createElement("button");
     button.type = "button";
     button.className = `reader-button reader-book-tool ${className}`;
-    button.innerHTML = `${iconMarkup(icon, "md-lit")}<span></span>`;
-    button.querySelector("span").textContent = label;
+    setToolLabel(button, icon, label);
     return button;
 }
 function setToolLabel(button, icon, label) {
@@ -294,7 +302,7 @@ async function setUpBookTools(tools) {
             return;
         epub.disabled = true;
         try {
-            await bookChapters(book);
+            await Promise.all([loadScript("epub"), bookChapters(book)]);
             await downloadEpub(book, message => { status.textContent = message; });
         }
         catch (error) {

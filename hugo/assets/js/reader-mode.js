@@ -256,16 +256,16 @@ function initializeNavButtons() {
     wire(back, prevPage);
     wire(forward, nextPage);
 }
+// The first paragraph on the page, and which of its parts (it may run over
+// from the page before) is the one showing
 function findAnchor(article) {
+    const paragraph = window.literatureReader?.visibleParagraph();
+    if (!paragraph)
+        return undefined;
     const box = article.getBoundingClientRect();
-    const paragraphs = window.literatureReader?.ensureParagraphIds() ?? [];
-    for (const paragraph of paragraphs) {
-        const fragment = [...paragraph.getClientRects()]
-            .findIndex((rect) => rect.width > 0 && rect.right > box.left && rect.left < box.right);
-        if (fragment >= 0)
-            return { element: paragraph, fragment };
-    }
-    return undefined;
+    const fragment = [...paragraph.getClientRects()]
+        .findIndex((rect) => rect.width > 0 && rect.right > box.left && rect.left < box.right);
+    return { element: paragraph, fragment: Math.max(0, fragment) };
 }
 // A short slide-and-fade in the direction of travel, so a page turn is
 // visible without being showy. Skipped when the reader prefers less motion.
@@ -651,11 +651,22 @@ function initializeInput(article) {
         lastTouchTurn = now;
         turnPage(zone);
     }, { passive: false });
+    // The margin cursors: worked out once a frame, however fast the mouse moves
+    let lastMove;
     document.addEventListener("mousemove", (event) => {
-        const zone = turnZoneAt(event.clientX, event.clientY, event.target) ?? "none";
-        if (document.documentElement.dataset.readerTurnZone !== zone) {
-            document.documentElement.dataset.readerTurnZone = zone;
+        if (!pagedActive && document.documentElement.dataset.readerTurnZone === "none")
+            return;
+        if (!lastMove) {
+            window.requestAnimationFrame(() => {
+                const move = lastMove;
+                lastMove = undefined;
+                const zone = turnZoneAt(move.clientX, move.clientY, move.target) ?? "none";
+                if (document.documentElement.dataset.readerTurnZone !== zone) {
+                    document.documentElement.dataset.readerTurnZone = zone;
+                }
+            });
         }
+        lastMove = event;
     }, { passive: true });
     // Keep pages aligned when the browser scrolls the box itself, for example
     // find-in-page or tabbing to a link on another page.
@@ -858,10 +869,22 @@ function initializeFullscreen() {
     updateFullscreenButton();
 }
 // ── Pages ──────────────────────────────────────────────────────────────
+// Pictures that arrive after the text is laid out: one relayout a frame,
+// however many arrive together
+let relayoutPending = false;
+function scheduleRelayout() {
+    if (relayoutPending)
+        return;
+    relayoutPending = true;
+    window.requestAnimationFrame(() => {
+        relayoutPending = false;
+        relayout();
+    });
+}
 function watchImages(article) {
     article.querySelectorAll("img").forEach((image) => {
         if (!image.complete)
-            image.addEventListener("load", relayout, { once: true });
+            image.addEventListener("load", scheduleRelayout, { once: true });
     });
 }
 // Sets up whatever page the document shows: on the first load, and after
@@ -938,6 +961,9 @@ function initializeReaderMode() {
     // The toolbar's height can change with the window when the page does not
     window.addEventListener("resize", updateToolbarHeight);
     document.fonts?.ready.then(relayout);
+    // A face first needed later (italics, or Greek, in a chapter loaded in
+    // place) changes the text's length without changing the page box's size
+    document.fonts?.addEventListener?.("loadingdone", scheduleRelayout);
     activatePage(true);
 }
 window.w3_nextPage = nextPage;

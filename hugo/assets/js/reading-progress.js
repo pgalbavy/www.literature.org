@@ -74,10 +74,14 @@ function bookOfChapter(pathname) {
         return `/${parts.slice(0, 2).join("/")}/`;
     return null;
 }
-// Addresses with and without .html (hugo server, old links) are the same page
+// A page's path as compared: without .html (hugo server, old links), a
+// directory's index.html, or a final "/"
+function plainPath(path) {
+    return path.replace(/(\/index)?\.html$/, "").replace(/\/$/, "");
+}
+// Addresses with and without .html are the same page
 function samePath(a, b) {
-    const plain = (path) => path.replace(/\.html$/, "").replace(/\/$/, "");
-    return plain(a) === plain(b);
+    return plainPath(a) === plainPath(b);
 }
 // The opening words of a paragraph, cut at a word
 function openingWords(paragraph) {
@@ -93,9 +97,19 @@ function quoted(words) {
     return /^["'“‘]/.test(words) ? words : `“${words}”`;
 }
 // Which chapter of how many, from the toolbar's chapter drop-down (a book
-// with one chapter has none)
+// with one chapter has none). It lists only the chapters around this one in
+// a long book, so it says where they are; books opened from a file before
+// 2026-12-01 list every chapter instead.
 function chapterPosition() {
-    const items = [...document.querySelectorAll(".reader-chapter-menu .reader-crumb-menu-list li")];
+    const menu = document.querySelector(".reader-chapter-menu");
+    const index = parseInt(menu?.dataset.chapterIndex ?? "", 10);
+    const count = parseInt(menu?.dataset.chapterCount ?? "", 10);
+    if (index >= 0 && count > index)
+        return { index, count };
+    return chapterPositionFromList();
+}
+function chapterPositionFromList() {
+    const items = [...document.querySelectorAll(".reader-chapter-menu .reader-crumb-menu-list li:not(.reader-crumb-menu-all)")];
     const index = items.findIndex(item => item.classList.contains("reader-crumb-menu-current"));
     return items.length > 0 && index >= 0 ? { index, count: items.length } : { index: 0, count: 1 };
 }
@@ -127,7 +141,13 @@ function samePlace(a, b) {
     return samePath(a.chapter, b.chapter) && a.paragraph === b.paragraph;
 }
 // ── Recording the reading place ────────────────────────────────────────
+// The place is worked out as the reader moves, but stored at most once a
+// second (and when the page is hidden or left): scrolling passes many
+// paragraphs a second, and each store rewrites every book's place.
+const RECORD_DELAY_MS = 1000;
 let lastRecorded = "";
+const pendingPlaces = new Map();
+let pendingTimer;
 function recordProgress() {
     const reader = window.literatureReader;
     const paragraph = reader?.visibleParagraph();
@@ -141,14 +161,31 @@ function recordProgress() {
     const paragraphs = reader.ensureParagraphIds();
     const within = paragraphs.length > 1 ? paragraphs.indexOf(paragraph) / (paragraphs.length - 1) : 0;
     const { index, count } = chapterPosition();
-    const store = readProgress();
-    store[place.book] = {
+    pendingPlaces.set(place.book, {
         ...place,
         percent: Math.round(((index + Math.max(0, within)) / count) * 100),
         chapterIndex: index,
         updated: new Date().toISOString(),
-    };
+    });
+    pendingTimer ?? (pendingTimer = window.setTimeout(flushProgress, RECORD_DELAY_MS));
+}
+function flushProgress() {
+    window.clearTimeout(pendingTimer);
+    pendingTimer = undefined;
+    if (pendingPlaces.size === 0)
+        return;
+    const store = readProgress();
+    let latest;
+    for (const progress of pendingPlaces.values()) {
+        store[progress.book] = progress;
+        if (!latest || progress.updated > latest.updated)
+            latest = progress;
+    }
+    pendingPlaces.clear();
     writeProgress(store);
+    // For the home page to reopen (reader-settings.ts)
+    if (latest)
+        saveLastLocation(placeAddress(latest));
 }
 // After a scroll or a page turn: the reading place
 let recordPending = false;
@@ -178,6 +215,7 @@ function announceBookmark(message) {
         bookmarkStatus.textContent = ""; }, 2000);
 }
 function addBookmark(place) {
+    flushProgress(); // so a place waiting to be stored cannot undo the next lines
     writeBookmarks([...readBookmarks(), { ...place, chapterIndex: chapterPosition().index, added: new Date().toISOString() }]);
     // A bookmark replaces the same place in Continue reading; the next page
     // turn records a new one (recordProgress() skips the place it has
@@ -338,6 +376,7 @@ function readingPlaces() {
     return store;
 }
 function forgetProgress(book) {
+    pendingPlaces.delete(book);
     const store = readProgress();
     delete store[book];
     writeProgress(store);
@@ -355,8 +394,18 @@ function initializeReadingProgress() {
     window.addEventListener("resize", scheduleRecord);
     window.addEventListener(READER_PAGE_EVENT, scheduleRecord);
     window.addEventListener(READER_SETTINGS_EVENT, scheduleRecord);
-    window.addEventListener("pagehide", recordProgress);
+    const leaving = () => {
+        recordProgress();
+        flushProgress();
+    };
+    window.addEventListener("pagehide", leaving);
+    // Phones often close a hidden page without a pagehide
+    document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "hidden")
+            leaving();
+    });
     window.addEventListener(PAGE_LOADED_EVENT, () => {
+        flushProgress(); // the chapter just left, before the new page shows places
         lastRecorded = "";
         scheduleRecord();
         showProgress();

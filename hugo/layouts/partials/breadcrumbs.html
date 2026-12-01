@@ -69,7 +69,25 @@
             {{ with $chapters }}
             {{ $chapterLabel := "Chapters" }}
             {{ if ge (len $parts) 4 }}{{ $chapterLabel = $page.Title }}{{ end }}
-            <details class="reader-crumb-menu reader-chapter-menu{{ if ge (len $parts) 4 }} reader-crumb--current{{ end }}">
+            {{/* Every page of a long book carried every chapter's name here:
+                 in War and Peace, five times the chapter's own text. A book
+                 with more than 30 chapters lists 15: those around the one
+                 showing (the first 15 on the contents page), then a link to
+                 the rest in the contents page's list, at this chapter.
+                 Without scripts too. data-chapter-index and -count tell
+                 reading-progress.ts where the chapter is in the whole book.
+                 import.ts does the same for books from readers' files. */}}
+            {{ $count := len . }}
+            {{ $current := -1 }}
+            {{ range $i, $c := . }}{{ if eq $c.RelPermalink $page.RelPermalink }}{{ $current = $i }}{{ end }}{{ end }}
+            {{ $from := 0 }}
+            {{ $span := $count }}
+            {{ if gt $count 30 }}
+              {{ $span = 15 }}
+              {{ $from = math.Max 0 (math.Min (sub $current 7) (sub $count $span)) | int }}
+            {{ end }}
+            {{ $to := add $from $span }}
+            <details class="reader-crumb-menu reader-chapter-menu{{ if ge (len $parts) 4 }} reader-crumb--current{{ end }}"{{ if ge $current 0 }} data-chapter-index="{{ $current }}" data-chapter-count="{{ $count }}"{{ end }}>
               <summary aria-label="Choose a chapter: {{ $chapterLabel }}" title="{{ $chapterLabel }}">
                 {{/* On a chapter it is alone in the bar: no icon, which would
                      look like the menu button beside it */}}
@@ -78,10 +96,14 @@
                 {{ partial "icon.html" (dict "Name" "expand_more" "Class" "reader-crumb-menu-chevron") }}
               </summary>
               <ul class="reader-crumb-menu-list">
-                {{ range . }}
+                {{ range first $span (after $from .) }}
                 <li{{ if eq .RelPermalink $page.RelPermalink }} class="reader-crumb-menu-current"{{ end }}>
                   <a href="{{ partial "href.html" .RelPermalink }}"{{ if eq .RelPermalink $page.RelPermalink }} aria-current="page"{{ end }}>{{ .Title }}</a>
                 </li>
+                {{ end }}
+                {{ if lt $span $count }}
+                {{ $target := index . (cond (ge $current 0) $current (math.Min $to (sub $count 1) | int)) }}
+                <li class="reader-crumb-menu-all"><a href="{{ $bookPage.RelPermalink }}#toc-{{ path.Base (partial "href.html" $target.RelPermalink) }}">All {{ $count }} chapters</a></li>
                 {{ end }}
               </ul>
             </details>
