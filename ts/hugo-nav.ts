@@ -177,6 +177,14 @@ function positionCrumbMenu(menu: HTMLDetailsElement): void {
   if (shift > 0) list.style.left = `${-shift}px`;
 }
 
+// A long list (every chapter of War and Peace) opens with the entry for
+// this page in the middle
+function scrollCrumbMenuToCurrent(menu: HTMLDetailsElement): void {
+  const list = menu.querySelector<HTMLElement>(".reader-crumb-menu-list");
+  const current = list?.querySelector<HTMLElement>(".reader-crumb-menu-current");
+  if (list && current) list.scrollTop = current.offsetTop - (list.clientHeight - current.offsetHeight) / 2;
+}
+
 function bindCrumbMenus(): void {
   for (const menu of crumbMenus()) {
     if (menu.dataset.crumbMenuBound) continue;
@@ -185,6 +193,7 @@ function bindCrumbMenus(): void {
       if (!menu.open) return;
       crumbMenus().forEach(other => { if (other !== menu) other.open = false; });
       positionCrumbMenu(menu);
+      scrollCrumbMenuToCurrent(menu);
     });
   }
 }

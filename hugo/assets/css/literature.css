@@ -1502,15 +1502,6 @@ body {
 	background: rgb(128 128 128 / 20%);
 }
 
-/* A long book's menu lists the chapters near this one; the last entry
-   leads to them all on the contents page (partials/breadcrumbs.html) */
-.reader-crumb-menu-list .reader-crumb-menu-all {
-	border-bottom: 0;
-}
-
-.reader-crumb-menu-all a {
-	font-weight: bold;
-}
 
 .reader-toolbar,
 #sidebar {

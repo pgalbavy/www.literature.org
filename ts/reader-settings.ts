@@ -507,7 +507,9 @@ function initializeLastLocation(atLoad = false): void {
       const savedLocation = localStorage.getItem(LAST_LOCATION_KEY);
       if (!savedLocation) return;
       const destination = new URL(savedLocation, window.location.origin);
-      if (destination.origin !== window.location.origin || destination.pathname === "/") return;
+      // Only a chapter of a book (bookOfChapter(), reading-progress.ts):
+      // before 2026-12-01 other pages such as My books were saved too
+      if (destination.origin !== window.location.origin || !bookOfChapter(destination.pathname)) return;
       window.location.replace(destination.href);
     } catch (error) {
       console.error("Could not restore the last reading location.", error);

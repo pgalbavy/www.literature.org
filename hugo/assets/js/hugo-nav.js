@@ -165,6 +165,14 @@ function positionCrumbMenu(menu) {
     if (shift > 0)
         list.style.left = `${-shift}px`;
 }
+// A long list (every chapter of War and Peace) opens with the entry for
+// this page in the middle
+function scrollCrumbMenuToCurrent(menu) {
+    const list = menu.querySelector(".reader-crumb-menu-list");
+    const current = list?.querySelector(".reader-crumb-menu-current");
+    if (list && current)
+        list.scrollTop = current.offsetTop - (list.clientHeight - current.offsetHeight) / 2;
+}
 function bindCrumbMenus() {
     for (const menu of crumbMenus()) {
         if (menu.dataset.crumbMenuBound)
@@ -176,6 +184,7 @@ function bindCrumbMenus() {
             crumbMenus().forEach(other => { if (other !== menu)
                 other.open = false; });
             positionCrumbMenu(menu);
+            scrollCrumbMenuToCurrent(menu);
         });
     }
 }
