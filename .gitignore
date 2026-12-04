@@ -1,12 +1,7 @@
-go/cmd/publish/publish
-go/cmd/convtext/convtext
-go/cmd/addlink/addlink
 *.exe
 tmp
 *.gz
 wasm.html
-go/test/hello.go
-go/test/hello.wasm
 js/wasm_exec.js
 node_modules/
 hugo/public/
