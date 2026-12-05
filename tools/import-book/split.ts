@@ -31,6 +31,7 @@ export interface SplitOptions {
   first: RegExp | null; // text before the first match of the top level is dropped
   maxTitle: number;
   pre: string;
+  bare: boolean; // titles only, without the "Chapter N - " prefix (poems, fables, essays)
 }
 
 export interface SplitResult {
@@ -186,6 +187,7 @@ export function splitBook(text: string, o: SplitOptions): SplitResult {
         if (i > 0) warnings.push(`part ${part.index}: separator ${JSON.stringify(piece.match![0].trim())} has no text after it, skipped`);
         return;
       }
+      if (i > 0 && chapNum === 0) chapNum = 1; // 0 is for text before the first separator
       if (!cl.noInfer) [paras[0], chapNum] = inferNumber(paras[0], chapNum);
       if (!cl.skipTitle) title += paras[0];
       let body = paras.slice(1).join("\n\n");
@@ -195,7 +197,10 @@ export function splitBook(text: string, o: SplitOptions): SplitResult {
       }
       if (body.trim() === "") { chapNum++; return; }
 
-      title = title.replace(/\s+/g, " ").replace(/^[ .\-_—:]+|[ .\-_—:]+$/g, "");
+      title = title.replace(/\s+/g, " ");
+      // a poem called "To F----" keeps its dashes and "To M. L. S." its stop
+      // footnote marks go; a closing stop goes too, unless it follows an initial ("To M. L. S.")
+      title = o.bare ? title.replace(/\s*\[\d+\]/g, "").replace(/^[ _]+|[ _]+$/g, "").replace(/(?<!\b\p{Lu})[.,]$/u, "") : title.replace(/^[ .\-_—:]+|[ .\-_—:]+$/g, "");
       raws.push({ partIndex: part.index, chapNum, title, body, label: "" });
       chapNum++;
     });
@@ -222,7 +227,12 @@ export function splitBook(text: string, o: SplitOptions): SplitResult {
       file = `${slug(pl.title)}-${pad(r.partIndex, digits(maxPart))}-${file}`;
       name = `${pl.title} ${r.partIndex} - ${name}`;
     }
-    chapters.push({ file, title: r.title ? `${name} - ${titleCase(r.title)}` : name, body: r.body, front: false });
+    chapters.push({ file, title: r.title ? (o.bare ? titleCase(r.title) : `${name} - ${titleCase(r.title)}`) : name, body: r.body, front: false });
+  }
+  if (o.bare && !pl) {
+    // titled pieces: no gaps in the numbering where a heading had nothing under it
+    let n = 0;
+    for (const c of chapters) if (!c.front) c.file = `${slug(cl.title)}-${pad(++n, digits(raws.length))}`;
   }
   if (pre) warnings.push(`-pre ${JSON.stringify(pre)}: no front-matter text found`);
 

@@ -17,6 +17,7 @@ const usage = `Usage: import-book.ts [options] URL-or-file
   -f REGEXP       drop everything before the first match (-skipto is an alias)
   -d REGEXP       drop everything from the first match (default: Gutenberg's end marker)
   -m N            longest title taken from the next paragraph (default 60)
+  -bare           chapter titles are just the extracted titles, for poems, fables and essays
   -pre NAME       keep the text before the first chapter as a chapter called NAME
   -t TITLE        book title (default: read from the Gutenberg header)
   -a AUTHOR       author as shown, surname in capitals, e.g. 'Frances HODGSON BURNETT'
@@ -39,7 +40,7 @@ for (let i = 0; i < args.length; i++) {
   if (flagsWithValue.has(m[1])) {
     if (i + 1 >= args.length) fail(`-${m[1]} needs a value`);
     opt[name] = args[++i];
-  } else if (["n", "force", "h", "help"].includes(m[1])) bool.add(m[1]);
+  } else if (["n", "force", "bare", "h", "help"].includes(m[1])) bool.add(m[1]);
   else fail(`unknown option ${args[i]}\n\n${usage}`);
 }
 if (bool.has("h") || bool.has("help")) { console.log(usage); process.exit(0); }
@@ -107,6 +108,7 @@ const { chapters, warnings } = splitBook(text, {
   first: opt.f ? goRegex(opt.f) : null,
   maxTitle: opt.m ? parseInt(opt.m, 10) : 60,
   pre: opt.pre ?? "",
+  bare: bool.has("bare"),
 });
 
 // ---- where it goes ---------------------------------------------------------------
@@ -123,6 +125,8 @@ const base = `/authors/${authorSlug}/${bookSlug}`;
 
 console.log(`${title} by ${author}`);
 console.log(`  -> ${bookDir}`);
+// a book of one untitled piece (a single poem) is called what the book is
+if (bool.has("bare") && chapters.length === 1 && /^Chapter \d+$/.test(chapters[0].title)) chapters[0].title = titleCase(title);
 for (const c of chapters) console.log(`  ${c.file}.md  ${c.title}  (${c.body.split(/\s+/).length} words)`);
 for (const w of warnings) console.warn(`warning: ${w}`);
 if (chapters.length === 0) fail("no chapters found: check -c/-p/-f");
@@ -139,7 +143,8 @@ if (!existsSync(join(authorDir, "_index.md"))) {
   console.log(`created author page for ${author}: add links (params.links) if wanted`);
 }
 
-const cmdline = ["import-book", ...args];
+// -hugo only says where this run wrote, so it is not part of the record
+const cmdline = ["import-book", ...args.filter((a, i) => a !== "-hugo" && args[i - 1] !== "-hugo")];
 writeFileSync(
   join(bookDir, "_index.md"),
   `---\ntitle: ${q(title)}\nbook_author: ${q(author)}\nsource: ${q(source)}\nparams:\n  lastupdated: ${q(now)}\n  cmdline:\n${cmdline.map((a) => `    - ${q(a)}`).join("\n")}\n---\n`,

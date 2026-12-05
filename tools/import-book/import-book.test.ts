@@ -20,7 +20,7 @@ test("splits parts and chapters, names the front matter", () => {
   const r = splitBook(text, {
     chapter: parseLevel("Chapter", "Chapter"),
     part: parseLevel("Part/(?i)^part (one|two)/", "Part"),
-    first: null, maxTitle: 60, pre: "Preface",
+    first: null, maxTitle: 60, pre: "Preface", bare: false,
   });
   expect(r.chapters.map((c) => [c.file, c.title])).toEqual([
     ["preface", "Preface"],
@@ -28,4 +28,14 @@ test("splits parts and chapters, names the front matter", () => {
     ["part-01-chapter-02", "Part 1 - Chapter 2 - Second"],
     ["part-02-chapter-03", "Part 2 - Chapter 3 - Third"],
   ]);
+});
+
+test("bare titles for verse, illustration markers dropped, hyphen title case", () => {
+  const text = "_THE RAVEN_\n\n[Illustration: Raven]\n\nOnce upon\n      a midnight\n\n_EULALIE--A SONG_\n\nI dwelt alone\n";
+  const r = splitBook(text, {
+    chapter: parseLevel("Poem/_[A-Z][A-Z .,'!:-]*_[ \\t]*$/tn", "Poem"),
+    part: null, first: null, maxTitle: 60, pre: "", bare: true,
+  });
+  expect(r.chapters.map((c) => [c.file, c.title])).toEqual([["poem-01", "The Raven"], ["poem-02", "Eulalie--A Song"]]);
+  expect(toMarkdown(r.chapters[0].body)).toBe("Once upon  \n&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;a midnight\n");
 });

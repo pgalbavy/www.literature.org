@@ -38,6 +38,8 @@ function verse(para: string): string {
 
 export function toMarkdown(body: string): string {
   const out: string[] = [];
+  // pictures are not carried: drop their [Illustration: caption] markers
+  body = body.replace(/^[ \t]*\[Illustration[^\]]*\][ \t]*$/gm, "");
   for (const para of body.split(blank)) {
     if (para.trim() === "") continue;
     if (/^\s*-{4,}\s*$/.test(para)) {
@@ -52,13 +54,17 @@ export function toMarkdown(body: string): string {
 }
 
 // "THE GARDEN OF LIVE FLOWERS" -> "The Garden of Live Flowers"
-const small = new Set(["a", "an", "the", "and", "but", "or", "nor", "for", "of", "in", "on", "at", "to", "by", "as", "with"]);
+const small = new Set(["a", "an", "the", "and", "but", "or", "nor", "for", "of", "in", "on", "at", "to", "by", "as", "with", "from", "into", "upon"]);
 export function titleCase(s: string): string {
-  const words = s.toLowerCase().split(/(\s+|-)/);
+  const words = s.toLowerCase().split(/(\s+|-+)/);
   let first = true;
   return words
     .map((w) => {
-      if (/^(\s+|-)$/.test(w) || w === "") return w;
+      if (w === "") return w;
+      if (/^(\s+|-+)$/.test(w)) {
+        if (w.includes("-")) first = true; // "Eulalie--A Song"
+        return w;
+      }
       const keep = !first && small.has(w);
       first = false;
       return keep ? w : w.replace(/^(\P{L}*)(\p{L})/u, (_, p, c) => p + c.toUpperCase());
