@@ -1,0 +1,25 @@
+---
+title: "The Complete Poetical Works of Edgar Allan Poe"
+book_author: "Edgar Allan POE"
+source: "https://www.gutenberg.org/files/10031/10031-0.txt"
+params:
+  lastupdated: "2026-12-04T01:16:48Z"
+  cmdline:
+    - "import-book"
+    - "-bare"
+    - "-s"
+    - "https://www.gutenberg.org/files/10031/10031-0.txt"
+    - "-t"
+    - "The Complete Poetical Works of Edgar Allan Poe"
+    - "-a"
+    - "Edgar Allan POE"
+    - "-f"
+    - "^MEMOIR OF EDGAR ALLAN POE\\."
+    - "-pre"
+    - "Memoir of Edgar Allan Poe"
+    - "-d"
+    - "^END OF TEXT"
+    - "-c"
+    - "Chapter/[ \\t]*\\* +\\* +\\* +\\* +\\*[ \\t]*\\n(?=(?:[ \\t]*\\n)*[ \\t]*(?!\\d|Private|But )\\S)/np"
+    - "/tmp/claude-1000/-home-peter-www-literature-org/5078a998-001f-44e8-b50a-bcc4ac4e3ae9/scratchpad/poe/i.txt"
+---

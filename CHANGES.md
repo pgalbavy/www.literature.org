@@ -2,6 +2,15 @@
 
 What has been added to, removed from, or corrected in the published works, newest first. Add an entry whenever a book is published, withdrawn or its text is changed. Links are site paths.
 
+## 4 December 2026
+
+### Edgar Allan Poe
+
+- New author: Edgar Allan POE, with three books of his verse.
+- [*The Complete Poetical Works of Edgar Allan Poe*](/authors/poe-edgar-allan/the-complete-poetical-works-of-edgar-allan-poe/): John H. Ingram's edition, with the memoir, the poems in their three periods and the doubtful poems, Ingram's notes, the prose poems and the three essays on poetry. The editor's preface is not included.
+- [*The Bells, and Other Poems*](/authors/poe-edgar-allan/the-bells-and-other-poems/): 45 poems, from the Edmund Dulac edition (the pictures are not included).
+- [*The Raven (Illustrated)*](/authors/poe-edgar-allan/the-raven-illustrated/): the poem in the 1884 edition with W. L. Taylor's 17 engravings.
+
 ## 29 November 2026
 
 ### Looking-glass writing
