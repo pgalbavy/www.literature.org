@@ -13,6 +13,8 @@
 //     taken from there first: their names change when their content does.
 //     Only the newest of each bundle is kept; a saved page that asks for an
 //     older one gets the newest instead.
+//   - The search index (search.ts) keeps its name, so it comes from the
+//     network when it answers, with the copy as the fallback.
 //   - A page that was never saved gets the My books page (/saved/), which
 //     says the reader is offline and lists the books being read and those
 //     that can be read (my-books.ts). So does the home
@@ -47,6 +49,7 @@ const LOCAL_TEMPLATE = "/local/template/";
 const LOCAL_SHARE = "/local/share";
 const LOCAL_INBOX = "/local/inbox/";
 const SAVED_PAGE = "/saved/";
+const SEARCH_INDEX = "/search-index.json";
 const RECENT_LIMIT = 60;
 // A saved page is shown if the network has not answered by then
 const NETWORK_TIMEOUT_MS = 6000;
@@ -216,8 +219,8 @@ async function networkFirst(event: FetchEvent, request: Request): Promise<Respon
   }
 }
 
-// The My books page and the shell of a book from the reader's device: one
-// copy each, whatever the address's ?query (a file shared to the app opens
+// The My books page, the shell of a book from the reader's device and the
+// search index: one copy each, whatever the address's ?query (a file shared to the app opens
 // /saved/?import=shared), from the network when it answers in time
 async function networkFirstAsset(event: FetchEvent, request: Request): Promise<Response> {
   const cache = await caches.open(ASSETS_CACHE);
@@ -339,6 +342,11 @@ worker.addEventListener("activate", (event: ExtendableEvent) => {
     for (const name of await caches.keys()) {
       if (name.startsWith("literature-") && !KNOWN_CACHES.includes(name)) await caches.delete(name);
     }
+    // Copies of the search index from when it was named by its content
+    const assets = await caches.open(ASSETS_CACHE);
+    for (const key of await assets.keys()) {
+      if (new URL(key.url).pathname.startsWith("/bundle/search-index.")) await assets.delete(key);
+    }
     try { await worker.registration.navigationPreload?.enable(); } catch (_) { /* not in this browser */ }
     await worker.clients.claim();
   })());
@@ -354,7 +362,7 @@ worker.addEventListener("fetch", (event: FetchEvent) => {
   }
   if (request.method !== "GET") return;
 
-  if (url.pathname === LOCAL_TEMPLATE || url.pathname === SAVED_PAGE) {
+  if (url.pathname === LOCAL_TEMPLATE || url.pathname === SAVED_PAGE || url.pathname === SEARCH_INDEX) {
     event.respondWith(networkFirstAsset(event, request));
   } else if (url.pathname.startsWith("/local/")) {
     event.respondWith(localFile(event, request));

@@ -242,13 +242,6 @@ function swapPage(page) {
     const adopt = (node) => document.importNode(node, true);
     const adoptChildren = (from) => [...from.childNodes].map(adopt);
     document.title = page.title;
-    // The search index is renamed whenever the site changes, and the old one
-    // goes: the newest page knows its name
-    const searchIndex = page.documentElement.dataset.searchIndex;
-    if (searchIndex && searchIndex !== document.documentElement.dataset.searchIndex) {
-        document.documentElement.dataset.searchIndex = searchIndex;
-        searchEntries = undefined;
-    }
     const description = page.querySelector('meta[name="description"]');
     const ownDescription = document.querySelector('meta[name="description"]');
     if (description && ownDescription)

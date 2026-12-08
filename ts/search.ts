@@ -2,15 +2,15 @@
 // Compiled output: hugo/assets/js/search.js
 //
 // Opened by the search buttons (top bar and drawer, partials/topbar.html and
-// header.html) or the "/" key. The index (partials/search-index-url.html,
-// at the address on <html data-search-index>, which names it by a hash of
-// its content so browsers keep it for a year) is fetched the first time and searched
+// header.html) or the "/" key. The index (partials/search-index.html, at a
+// fixed address that is checked with the server) is fetched the first time and searched
 // here as the reader types: every word typed must begin a word of the
 // entry (its title, or the author's name and pen names), ignoring case and
 // accents, so "bronte jane" finds Jane Eyre. The service worker keeps a copy
-// for offline use (the newest only, sw.ts).
+// for offline use (sw.ts).
 "use strict";
 
+const SEARCH_INDEX_URL = "/search-index.json";
 const SEARCH_MIN_LENGTH = 2;
 const SEARCH_LIMITS = { author: 8, book: 25, chapter: 25 };
 
@@ -44,9 +44,7 @@ function searchNormalize(text: string): string {
 
 function loadSearchIndex(): Promise<SearchEntry[]> {
   searchEntries ??= (async () => {
-    const address = document.documentElement.dataset.searchIndex;
-    if (!address) throw new Error("No address for the search index");
-    const response = await fetch(address, { credentials: "same-origin" });
+    const response = await fetch(SEARCH_INDEX_URL, { credentials: "same-origin" });
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const index = await response.json() as SearchIndex;
     const entries: SearchEntry[] = [];

@@ -1,8 +1,9 @@
 <!DOCTYPE html>
-{{/* data-…-script: the scripts loaded only when needed (ts/loaders.ts);
-     data-search-index: the search index (ts/search.ts). All named by a hash
-     of their content, like the bundle. */}}
-<html lang="en-GB" data-icon-sprite="{{ partialCached "icon-sprite-url.html" site }}" data-saved-version="{{ partialCached "saved-page-version.html" site }}" data-search-index="{{ partialCached "search-index-url.html" site }}" data-shelf-script="{{ partialCached "script-url.html" "my-books" "my-books" }}" data-epub-script="{{ partialCached "script-url.html" "epub" "epub" }}" data-import-script="{{ partialCached "script-url.html" "import" "import" }}">
+{{/* data-…-script: the scripts loaded only when needed (ts/loaders.ts),
+     named by a hash of their content, like the bundle. */}}
+{{/* /search-index.json, written once per build */}}
+{{ if .IsHome }}{{ partial "search-index.html" site }}{{ end }}
+<html lang="en-GB" data-icon-sprite="{{ partialCached "icon-sprite-url.html" site }}" data-saved-version="{{ partialCached "saved-page-version.html" site }}" data-shelf-script="{{ partialCached "script-url.html" "my-books" "my-books" }}" data-epub-script="{{ partialCached "script-url.html" "epub" "epub" }}" data-import-script="{{ partialCached "script-url.html" "import" "import" }}">
 {{ partial "head.html" . }}
 <body>
   {{/* First stop for keyboard users; off screen until focused */}}

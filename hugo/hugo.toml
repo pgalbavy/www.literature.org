@@ -22,5 +22,5 @@ enableGitInfo = false
 # published as the minified, fingerprinted bundles the layouts make (see
 # head.html and baseof.html), which static/_headers caches for a year.
 
-# So is the search index: /bundle/search-index.<hash>.json, made by
-# layouts/partials/search-index-url.html for ts/search.ts.
+# The search index, /search-index.json, keeps its name (see
+# layouts/partials/search-index.html).
