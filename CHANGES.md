@@ -2,6 +2,18 @@
 
 What has been added to, removed from, or corrected in the published works, newest first. Add an entry whenever a book is published, withdrawn or its text is changed. Links are site paths.
 
+## 8 December 2026
+
+### H. P. Lovecraft
+
+- New author: [Howard Phillips LOVECRAFT](/authors/lovecraft-howard-phillips/).
+- [*Short Stories*](/authors/lovecraft-howard-phillips/short-stories/): 53 stories, one page each, in the order they were written, from *The Beast in the Cave* to *The Haunter of the Dark*. Each page ends with where the story was first published and where the text came from: Project Gutenberg, otherwise Standard Ebooks or Wikisource. *The Shadow Over Innsmouth* is the *Weird Tales* printing.
+- [*The Case of Charles Dexter Ward*](/authors/lovecraft-howard-phillips/the-case-of-charles-dexter-ward/) (Gutenberg #73547): the *Weird Tales* serial of 1941, which is an abridged text.
+- [*At the Mountains of Madness*](/authors/lovecraft-howard-phillips/at-the-mountains-of-madness/) (Gutenberg #70652): the *Astounding Stories* serial of 1936.
+- [*The Dream-Quest of Unknown Kadath*](/authors/lovecraft-howard-phillips/the-dream-quest-of-unknown-kadath/): the whole novel on one page, from Wikisource.
+- [*The Shadow Out of Time*](/authors/lovecraft-howard-phillips/the-shadow-out-of-time/): eight chapters, from Project Gutenberg Australia.
+- [*Supernatural Horror in Literature*](/authors/lovecraft-howard-phillips/supernatural-horror-in-literature/): his essay, from Wikisource.
+
 ## 4 December 2026
 
 ### Edgar Allan Poe
