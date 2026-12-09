@@ -2113,23 +2113,27 @@ html[data-reader-paged="true"] body {
 
 /* Book mode: two pages side by side on wide screens */
 @media (min-width: 1000px) {
-	/* The outer insets match half the column gap, so the outer margins are
-	   never narrower than the space either side of the centre rule */
+	/* Spare window width goes to the margins in equal shares: the gap between
+	   the pages is twice the outer margin, so the space either side of the
+	   centre rule is about the outer margin. Never less than 4rem, never more
+	   than 10rem; beyond that the pages are centred. --book-col is one page. */
 	html[data-reader-paged="true"][data-reader-bookmode="true"] article.reader-content {
-		left: 2rem;
-		right: 2rem;
+		--book-col: 72ch;
+		--book-gap: clamp(4rem, calc((100vw - 2 * var(--book-col)) / 2), 10rem);
+		left: calc(var(--book-gap) / 2);
+		right: calc(var(--book-gap) / 2);
 		column-count: 2;
-		column-gap: 4rem;
+		column-gap: var(--book-gap);
 		column-rule: 1px solid rgb(128 128 128 / 25%);
-		max-width: calc(2 * 72ch + 4rem);
+		max-width: calc(2 * var(--book-col) + var(--book-gap));
 	}
 
 	html[data-reader-paged="true"][data-reader-bookmode="true"][data-reader-width="narrow"] article.reader-content {
-		max-width: calc(2 * 56ch + 4rem);
+		--book-col: 56ch;
 	}
 
 	html[data-reader-paged="true"][data-reader-bookmode="true"][data-reader-width="wide"] article.reader-content {
-		max-width: calc(2 * 90ch + 4rem);
+		--book-col: 90ch;
 	}
 }
 
