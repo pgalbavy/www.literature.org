@@ -274,7 +274,7 @@ function initializeSearch(): void {
   });
   // "/" opens search, unless typing somewhere or a dialog is open
   document.addEventListener("keydown", event => {
-    if (event.key !== "/" || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (event.key !== "/" || document.documentElement.dataset.readerLetterKeys === "false" || event.ctrlKey || event.metaKey || event.altKey) return;
     const target = event.target as HTMLElement | null;
     if (target?.closest("input, textarea, select, [contenteditable]") || document.querySelector("dialog[open]")) return;
     event.preventDefault();

@@ -352,3 +352,26 @@ document.addEventListener("DOMContentLoaded", () => {
     observeRunningHead();
   });
 });
+
+// Single-letter shortcuts, beside the reader's arrows, "/" for search and "b" for a bookmark: m opens the menu, s the
+// reading settings, c the chapter list and i the book's information. Each one presses the button that is there, so a
+// key does nothing on a page without it; typing, an open dialog and modifier keys leave the keys alone.
+document.addEventListener("keydown", event => {
+  if (event.defaultPrevented || document.documentElement.dataset.readerLetterKeys === "false" || event.ctrlKey || event.metaKey || event.altKey || event.repeat || event.key.length !== 1) return;
+  const target = event.target as HTMLElement | null;
+  if (target?.closest("input, textarea, select, [contenteditable]") || document.querySelector("dialog[open]")) return;
+  const press = (selector: string): void => {
+    const control = [...document.querySelectorAll<HTMLElement>(selector)].find(element => element.getClientRects().length > 0)
+      ?? document.querySelector<HTMLElement>(selector);
+    if (!control) return;
+    event.preventDefault();
+    control.click();
+    if (control instanceof HTMLElement && control.matches("summary")) control.focus();
+  };
+  switch (event.key.toLowerCase()) {
+    case "m": press(".reader-menu-toggle"); break;
+    case "s": press(".reader-settings-button"); break;
+    case "c": press(".reader-chapter-menu summary"); break;
+    case "i": press(".reader-info-toggle"); break;
+  }
+});

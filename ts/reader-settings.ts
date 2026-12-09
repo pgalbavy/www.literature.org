@@ -32,6 +32,7 @@ const DEFAULTS: ReaderSettings = {
   resumeLastLocation: true,
   mode: "page",
   bookMode: true,
+  letterKeys: true,
 };
 const LEGACY_SIZES: { [key: string]: number } = { small: 14, medium: 16, large: 20 };
 const ALLOWED: { [key: string]: readonly string[] } = {
@@ -74,7 +75,7 @@ function clampSize(size: number): number {
 
 function isAllowed(key: string, value: unknown): boolean {
   if (key === "size") return Number.isInteger(value) && (value as number) >= MIN_SIZE && (value as number) <= MAX_SIZE;
-  if (key === "resumeLastLocation" || key === "bookMode") return typeof value === "boolean";
+  if (key === "resumeLastLocation" || key === "bookMode" || key === "letterKeys") return typeof value === "boolean";
   const allowed = ALLOWED[key];
   return allowed !== undefined && allowed.includes(value as string);
 }
@@ -98,6 +99,7 @@ function applySettings(): void {
   root.dataset.readerTheme = readerSettings.theme;
   root.dataset.readerMode = readerSettings.mode;
   root.dataset.readerBookmode = String(readerSettings.bookMode);
+  root.dataset.readerLetterKeys = String(readerSettings.letterKeys);
   root.style.setProperty("--reader-font-size", `${readerSettings.size}pt`);
   root.style.setProperty("--reader-ui-scale", String(uiScale(readerSettings.size)));
 }
@@ -374,6 +376,10 @@ function createDialog(): void {
     <label class="reader-settings-check">
       <input type="checkbox" name="resumeLastLocation">
       Reopen my last reading place when I visit the home page
+    </label>
+    <label class="reader-settings-check">
+      <input type="checkbox" name="letterKeys">
+      Keyboard shortcuts with single letters (/ b m s c i)
     </label>
     <p class="reader-settings-privacy">Saved only in this browser, never sent to literature.org. <a href="#" class="reader-settings-reset-link">Reset to defaults</a></p>
     <p class="reader-settings-status" role="status" aria-live="polite"></p>

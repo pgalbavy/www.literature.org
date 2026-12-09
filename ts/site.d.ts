@@ -11,6 +11,7 @@ interface ReaderSettings {
   resumeLastLocation: boolean;
   mode: "scroll" | "page";
   bookMode: boolean;
+  letterKeys: boolean;
 }
 
 // detail of the "reader-settings-changed" window event

@@ -283,6 +283,8 @@ function initializeBookmarks() {
     document.addEventListener("keydown", (event) => {
         if (event.key !== "b" && event.key !== "B")
             return;
+        if (document.documentElement.dataset.readerLetterKeys === "false")
+            return;
         if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey)
             return;
         if (!chapterShowing() || document.querySelector("dialog[open]"))
