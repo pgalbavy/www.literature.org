@@ -301,6 +301,50 @@ function toggleBookmarkOnScreen(): void {
   bookmarksChanged();
 }
 
+// The bookmark spot a point is on, if any. Its area is more than the empty
+// span: the whole height of the first line, from a little outside the text
+// (further for a mouse than a finger, which also turns pages there) to just
+// past the indent. Found by geometry, as page mode cuts off anything that
+// reaches outside the text. It comes before the page-turn zones
+// (reader-mode.ts).
+function bookmarkSpotAt(x: number, y: number, target: EventTarget | null, touch = false): HTMLElement | null {
+  const article = document.querySelector<HTMLElement>("body > article");
+  if (!article || !(target instanceof Element) || !chapterShowing()) return null;
+  const spot = target.closest<HTMLElement>(".reader-bookmark-spot");
+  if (spot) return spot;
+  // Only the text and the blank space round it: not links, or anything over it
+  if (!(article.contains(target) || target.contains(article)) ||
+      target.closest("a, button, input, select, textarea, summary, [contenteditable]")) return null;
+  const box = article.getBoundingClientRect();
+  for (const paragraph of window.literatureReader?.visibleParagraphs() ?? []) {
+    const candidate = paragraph.querySelector<HTMLElement>(":scope > .reader-bookmark-spot");
+    if (!candidate) continue;
+    const rect = candidate.getBoundingClientRect();
+    // Not one on a page to either side
+    if (rect.right <= box.left || rect.left >= box.right) continue;
+    const style = window.getComputedStyle(paragraph);
+    const em = parseFloat(style.fontSize);
+    const line = parseFloat(style.lineHeight) || em * 1.5;
+    if (Math.abs(y - (rect.top + rect.height / 2)) > line / 2) continue;
+    const outside = em * (touch ? 0.3 : 0.7);
+    const inside = em * 0.3;
+    const rtl = style.direction === "rtl";
+    if (x >= rect.left - (rtl ? inside : outside) && x <= rect.right + (rtl ? outside : inside)) return candidate;
+  }
+  return null;
+}
+
+// The bookmark cursor and the faint ribbon, anywhere in a spot's area
+let hoveredSpot: HTMLElement | null = null;
+
+function hoverBookmarkSpot(spot: HTMLElement | null): void {
+  document.documentElement.toggleAttribute("data-reader-bookmark-zone", spot !== null);
+  if (spot === hoveredSpot) return;
+  hoveredSpot?.classList.remove("reader-spot-hover", "reader-spot-clicked");
+  spot?.classList.add("reader-spot-hover");
+  hoveredSpot = spot;
+}
+
 // The spots' clicks, the B key, and the brief "Bookmark added" message
 // (bottom right, literature.css). The paragraphs are replaced when a page
 // loads in place, so clicks are matched as they happen.
@@ -310,16 +354,37 @@ function initializeBookmarks(): void {
   bookmarkStatus.setAttribute("role", "status");
   document.body.append(bookmarkStatus);
 
+  // A drag that ends in a spot's area selects text, and is not a click on it
+  let pressed: { x: number; y: number } | undefined;
+  document.addEventListener("mousedown", (event: MouseEvent) => {
+    pressed = { x: event.clientX, y: event.clientY };
+  }, { passive: true });
+
+  // The cursor: worked out once a frame, however fast the mouse moves
+  let lastMove: MouseEvent | undefined;
+  document.addEventListener("mousemove", (event: MouseEvent) => {
+    if (!lastMove) {
+      window.requestAnimationFrame(() => {
+        const move = lastMove!;
+        lastMove = undefined;
+        hoverBookmarkSpot(bookmarkSpotAt(move.clientX, move.clientY, move.target));
+      });
+    }
+    lastMove = event;
+  }, { passive: true });
+
   document.addEventListener("click", (event: MouseEvent) => {
-    const spot = event.target instanceof Element ? event.target.closest(".reader-bookmark-spot") : null;
+    if (event.button !== 0 || event.shiftKey || event.ctrlKey || event.metaKey || event.altKey) return;
+    if (pressed && Math.hypot(event.clientX - pressed.x, event.clientY - pressed.y) > 12) return;
+    const spot = bookmarkSpotAt(event.clientX, event.clientY, event.target, (event as PointerEvent).pointerType === "touch");
     const paragraph = spot?.parentElement;
     if (!spot || !(paragraph instanceof HTMLParagraphElement)) return;
     event.preventDefault();
     toggleParagraphBookmark(paragraph);
     // No hover hint until the pointer leaves, so a removed bookmark looks
-    // removed straight away
+    // removed straight away (hoverBookmarkSpot() takes this off)
+    hoverBookmarkSpot(spot);
     spot.classList.add("reader-spot-clicked");
-    spot.addEventListener("mouseleave", () => spot.classList.remove("reader-spot-clicked"), { once: true });
   });
 
   document.addEventListener("keydown", (event: KeyboardEvent) => {

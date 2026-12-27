@@ -50,6 +50,8 @@ interface Window {
   // The My books page (my-books.ts, loaded when needed by loaders.ts)
   literatureShelf?: {
     show(): void;
+    // Fills an Info dialog list (data-shelf-book / data-shelf-author)
+    fillInfo(box: HTMLElement): void;
   };
 }
 

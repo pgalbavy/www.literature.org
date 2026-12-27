@@ -182,6 +182,23 @@ function resetSettings(): void {
 // children, and with them its first child.
 let paragraphList: { article: HTMLElement; first: Node | null; chapter: boolean; paragraphs: HTMLParagraphElement[] } | undefined;
 
+// Puts a verse line's spot just before its first word, after any spaces that
+// indent the line, so the bookmark area is beside the text. Its negative
+// margin (literature.css) leaves the text where it was.
+function insertBeforeText(paragraph: HTMLParagraphElement, spot: HTMLElement): void {
+  for (const node of paragraph.childNodes) {
+    if (!(node instanceof Text)) {
+      paragraph.insertBefore(spot, node);
+      return;
+    }
+    const spaces = node.data.length - node.data.replace(/^[\s\u00a0]+/, "").length;
+    if (spaces === node.data.length) continue;
+    paragraph.insertBefore(spot, spaces > 0 ? node.splitText(spaces) : node);
+    return;
+  }
+  paragraph.append(spot);
+}
+
 function ensureParagraphIds(): HTMLParagraphElement[] {
   const article = readerArticle();
   if (!article) return [];
@@ -194,7 +211,7 @@ function ensureParagraphIds(): HTMLParagraphElement[] {
   paragraphList = { article, first: article.firstChild, chapter, paragraphs };
   paragraphs.forEach((paragraph, index) => {
     if (!paragraph.id) paragraph.id = `reader-paragraph-${index + 1}`;
-    if (!chapter || (paragraph.firstChild as Element | null)?.classList?.contains("reader-bookmark-spot")) return;
+    if (!chapter || paragraph.querySelector(":scope > .reader-bookmark-spot")) return;
     // A paragraph that is only a picture (books from readers' files,
     // import.ts): no indent to bookmark it by, and the picture centred
     // (literature.css)
@@ -209,7 +226,7 @@ function ensureParagraphIds(): HTMLParagraphElement[] {
     spot.className = "reader-bookmark-spot";
     spot.setAttribute("aria-hidden", "true");
     spot.title = "Bookmark this paragraph";
-    paragraph.prepend(spot);
+    insertBeforeText(paragraph, spot);
   });
   return paragraphs;
 }

@@ -17,5 +17,12 @@
     <dt>Last updated</dt><dd>{{ (time.AsTime .).Format "2 January 2006" }}</dd>
     {{ end }}
   </dl>
+  {{/* On the author's own page only: the reader's books by this author, with their places, bookmarks and downloads. my-books.ts fills this in when the dialog opens */}}
+  {{ if $isCurrent }}
+  <div class="reader-info-shelf" data-shelf-author="{{ $author.RelPermalink }}" hidden>
+    <p class="reader-info-shelf-title">Your books by {{ $name }}</p>
+    <div data-shelf-content></div>
+  </div>
+  {{ end }}
   {{ with $author.Params.links }}{{ partial "info-links.html" (dict "Links" . "Name" $name) }}{{ end }}
 </section>

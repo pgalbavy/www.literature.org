@@ -637,6 +637,15 @@ article.reader-content {
  */
 :root {
 	--reader-spot-width: 1.4em;
+	/* A teal circle with a Material bookmark, like the page-turn arrows */
+	--reader-bookmark-cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%2300796b' stroke='white' stroke-width='2'/%3E%3Cpath transform='translate(4 4)' fill='white' d='M17 3H7c-1.1 0-2 .9-2 2v16l7-3 7 3V5c0-1.1-.9-2-2-2z'/%3E%3C/svg%3E") 16 16, pointer;
+}
+
+/* Anywhere in a spot's area (bookmarkSpotAt(), reading-progress.ts) */
+html[data-reader-bookmark-zone],
+html[data-reader-bookmark-zone] article.reader-content,
+article.reader-content .reader-bookmark-spot {
+	cursor: var(--reader-bookmark-cursor);
 }
 
 article.reader-content .reader-bookmark-spot {
@@ -645,7 +654,6 @@ article.reader-content .reader-bookmark-spot {
 	width: var(--reader-spot-width);
 	height: 0.8em;
 	vertical-align: -0.05em;
-	cursor: pointer;
 	-webkit-tap-highlight-color: transparent;
 }
 
@@ -672,7 +680,7 @@ article.reader-content .reader-bookmark-spot {
 
 /* The hint on hover; not straight after a click (reading-progress.js) */
 @media (hover: hover) {
-	.reader-bookmark-spot:not(.reader-spot-clicked):hover::before {
+	.reader-bookmark-spot:not(.reader-spot-clicked):is(:hover, .reader-spot-hover)::before {
 		background: rgb(128 128 128 / 45%);
 	}
 }
@@ -1206,6 +1214,69 @@ body {
 
 .reader-info-list dd {
 	margin: 0;
+	overflow-wrap: anywhere;
+}
+
+/* The reader's own bookmarks here, or their books by this author (my-books.ts):
+   plain lines under the details, as the rest of the dialog */
+.reader-info-shelf {
+	margin-top: 1.25rem;
+	padding-top: 1rem;
+	border-top: 1px solid rgb(128 128 128 / 40%);
+}
+
+.reader-info-shelf-title {
+	margin: 0 0 0.75rem;
+}
+
+.reader-info-shelf-book-title {
+	margin: 0.9rem 0 0.2rem;
+	font-weight: 600;
+}
+
+.reader-info-shelf-book-title a {
+	color: inherit;
+}
+
+.reader-info-marks {
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.reader-info-marks li {
+	margin: 0 0 0.55rem;
+	font-size: 1rem;   /* the global li size is far larger */
+}
+
+.reader-info-mark-line {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 0 0.5rem;
+	align-items: baseline;
+}
+
+.reader-info-mark-line a {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+
+.reader-info-mark-kind {
+	font-size: 0.85rem;
+	opacity: 0.7;
+}
+
+.reader-info-mark-when {
+	margin-left: auto;
+	font-size: 0.85rem;
+	opacity: 0.7;
+	white-space: nowrap;
+}
+
+.reader-info-mark-words {
+	font-size: 0.9rem;
+	font-style: italic;
+	opacity: 0.8;
 	overflow-wrap: anywhere;
 }
 

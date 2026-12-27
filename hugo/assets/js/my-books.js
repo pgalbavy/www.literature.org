@@ -444,6 +444,7 @@ let shelfShowing = 0;
 // Lists everything; then focuses the element matching focusAfter, if
 // given (a button that has gone with its row)
 async function showMyBooks(focusAfter) {
+    refreshInfoShelves();
     const page = document.querySelector("body > article [data-saved-books]");
     if (!page)
         return;
@@ -514,6 +515,111 @@ async function showMyBooks(focusAfter) {
     if (focusAfter)
         container.querySelector(focusAfter)?.focus();
 }
+// ── In the Info dialog (partials/info-book.html, info-author.html) ─────
+// A book's info lists the reader's bookmarks in that book, and nothing
+// else. An author's page lists their books here, each with the reader's
+// place, bookmarks and downloaded copy. Plain text, as the rest of the
+// dialog; filled when the dialog
+// opens (hugo-nav.ts), and again when this list changes (showMyBooks()).
+const infoTokens = new WeakMap();
+async function fillInfoShelf(box) {
+    const bookPath = box.dataset.shelfBook;
+    const authorPath = box.dataset.shelfAuthor;
+    const content = box.querySelector("[data-shelf-content]");
+    if (!content || (!bookPath && !authorPath))
+        return;
+    // Each box has its own token: a newer fill of this box supersedes it
+    const token = (infoTokens.get(box) ?? 0) + 1;
+    infoTokens.set(box, token);
+    const all = await shelfBooks();
+    if (infoTokens.get(box) !== token || !box.isConnected)
+        return;
+    const books = all.filter(book => bookPath ? book.path === bookPath : book.path.startsWith(authorPath ?? ""));
+    if (bookPath) {
+        // This book's bookmarks only, in reading order
+        const marks = books[0]?.bookmarks ?? [];
+        content.replaceChildren(...(marks.length > 0 ? [infoList(marks.map(mark => infoItem("", mark.chapterTitle, placeAddress(mark), mark.words, mark.added)))] : []));
+    }
+    else {
+        content.replaceChildren(...sortShelf(books, "author").map(infoBook));
+    }
+    box.hidden = content.childElementCount === 0;
+}
+// The plain lists of the Info dialog (ts/hugo-nav.ts's dialog styles)
+function infoList(items) {
+    const list = document.createElement("ul");
+    list.className = "reader-info-marks";
+    list.append(...items.map(item => {
+        const li = document.createElement("li");
+        li.append(item);
+        return li;
+    }));
+    return list;
+}
+// One line of a list: an optional kind ("Bookmark"), the text (a link when
+// there is an address), its date, and the words it starts with
+function infoItem(kind, text, href, words, when) {
+    const item = document.createElement("div");
+    item.className = "reader-info-mark";
+    const line = document.createElement("div");
+    line.className = "reader-info-mark-line";
+    if (kind) {
+        const label = document.createElement("span");
+        label.className = "reader-info-mark-kind";
+        label.textContent = kind;
+        line.append(label);
+    }
+    const body = href ? document.createElement("a") : document.createElement("span");
+    if (href)
+        body.href = href;
+    body.textContent = text;
+    const date = document.createElement("span");
+    date.className = "reader-info-mark-when";
+    date.textContent = shortDate(when);
+    line.append(body, date);
+    item.append(line);
+    if (words) {
+        const quote = document.createElement("div");
+        quote.className = "reader-info-mark-words";
+        quote.textContent = quoted(words);
+        quote.setAttribute("dir", "auto");
+        item.append(quote);
+    }
+    return item;
+}
+// An author's book in their popup: its title, then the reader's place in
+// it, its bookmarks, and whether it is downloaded
+function infoBook(book) {
+    const section = document.createElement("div");
+    section.className = "reader-info-shelf-book";
+    const title = document.createElement("p");
+    title.className = "reader-info-shelf-book-title";
+    const link = document.createElement("a");
+    link.href = book.path;
+    link.textContent = book.title;
+    title.append(link);
+    const items = [];
+    if (book.reading) {
+        const place = book.reading;
+        items.push(infoItem("Reading", `${place.chapterTitle} · ${place.percent}% read`, placeAddress(place), place.words, place.updated));
+    }
+    for (const mark of book.bookmarks)
+        items.push(infoItem("Bookmark", mark.chapterTitle, placeAddress(mark), mark.words, mark.added));
+    if (book.saved)
+        items.push(infoItem("Downloaded", "For reading offline", null, "", book.saved.saved));
+    section.append(title);
+    if (items.length > 0)
+        section.append(infoList(items));
+    return section;
+}
+// The open dialog's lists follow the reader's places, bookmarks and saved
+// books, however they change
+function refreshInfoShelves() {
+    for (const box of document.querySelectorAll("[data-shelf-book], [data-shelf-author]")) {
+        if (box.closest("dialog")?.open)
+            void fillInfoShelf(box);
+    }
+}
 // ── Opening book files ─────────────────────────────────────────────────
 // "Open a book file…" (loaders.ts opens them); ready once per page
 function initializeImport() {
@@ -562,7 +668,10 @@ function prepareImport() {
         window.setTimeout(fetchQuietly, 2000);
 }
 function initializeMyBooks() {
-    window.literatureShelf = { show: () => { void showMyBooks(); } };
+    window.literatureShelf = {
+        show: () => { void showMyBooks(); },
+        fillInfo: (box) => { void fillInfoShelf(box); },
+    };
     window.addEventListener(PAGE_LOADED_EVENT, () => {
         initializeShelfSort();
         initializeImport();

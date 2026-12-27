@@ -23,5 +23,10 @@
   </dl>
   {{/* On a chapter: the whole book can be saved or downloaded from here */}}
   {{ if not $isCurrent }}{{ partial "book-tools.html" $book }}{{ end }}
+  {{/* The reader's bookmarks in this book: my-books.ts fills this in when the dialog opens */}}
+  <div class="reader-info-shelf" data-shelf-book="{{ $book.RelPermalink }}" hidden>
+    <p class="reader-info-shelf-title">Your bookmarks in this book</p>
+    <div data-shelf-content></div>
+  </div>
   {{ with $book.Params.links }}{{ partial "info-links.html" (dict "Links" . "Name" $book.Title) }}{{ end }}
 </section>

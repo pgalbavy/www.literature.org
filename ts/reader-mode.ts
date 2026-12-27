@@ -547,9 +547,11 @@ function isInteractive(target: EventTarget | null): boolean {
 // Which page-turn zone, if any, a point is in: left of the text (or its first
 // strip) turns back, right of it turns forward. The toolbar, drawer,
 // progress bar, dialogs and links are never zones.
-function turnZoneAt(x: number, y: number, target: EventTarget | null): "prev" | "next" | null {
+function turnZoneAt(x: number, y: number, target: EventTarget | null, touch = false): "prev" | "next" | null {
   const article = pagedArticle();
   if (!pagedActive || !article || isInteractive(target) || pictureZoomTarget(target, x, y)) return null;
+  // A paragraph's bookmark area comes first (reading-progress.ts)
+  if (bookmarkSpotAt(x, y, target, touch)) return null;
   if (target instanceof Element &&
       target.closest(".reader-toolbar, #sidebar, .reader-progress-bar, dialog")) return null;
   const box = article.getBoundingClientRect();
@@ -699,7 +701,7 @@ function initializeInput(article: HTMLElement): void {
     const now = Date.now();
     if (now - start.time > TAP_MAX_TIME ||
         Math.hypot(touch.clientX - start.x, touch.clientY - start.y) > TAP_MAX_MOVE) return;
-    const zone = turnZoneAt(touch.clientX, touch.clientY, event.target);
+    const zone = turnZoneAt(touch.clientX, touch.clientY, event.target, true);
     if (!zone) return;
     event.preventDefault();   // no synthetic mouse click after the tap
     lastTouchTurn = now;

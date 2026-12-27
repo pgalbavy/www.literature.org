@@ -318,6 +318,24 @@ function initializeRunningHead() {
     // Widths change once the web font arrives
     document.fonts?.ready.then(fitRunningHead).catch(() => undefined);
 }
+// The Info dialog's lists of the reader's own books (my-books.ts): my-books.js
+// is loaded the first time one is needed, unless this is the My books page,
+// which has it already
+async function fillInfoShelves(dialog) {
+    const boxes = dialog.querySelectorAll("[data-shelf-book], [data-shelf-author]");
+    if (boxes.length === 0)
+        return;
+    try {
+        if (!window.literatureShelf)
+            await loadScript("shelf");
+    }
+    catch (error) {
+        console.error("Could not list your books here.", error);
+        return;
+    }
+    for (const box of boxes)
+        window.literatureShelf?.fillInfo(box);
+}
 // Info dialog (partials/info-dialog.html): opened by the info button in the
 // top bar; the close button, Escape and a click on the
 // backdrop close it, returning focus to the button that opened it. The
@@ -334,6 +352,7 @@ function initializeInfoDialog() {
             return;
         opener = button;
         dialog.showModal();
+        void fillInfoShelves(dialog);
     });
     dialog.addEventListener("click", event => {
         if (event.target instanceof Element && event.target.closest(".reader-info-close"))
