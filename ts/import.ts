@@ -28,6 +28,7 @@
 // pictures), LOCAL_BOOKS_CACHE_NAME (each book's details, book.json),
 // LOCAL_TEMPLATE_PATH and LOCAL_INBOX_PATH
 const IMPORT_MAX_BYTES = 200 * 1024 * 1024;
+const IMPORT_MAX_UNPACKED = 500 * 1024 * 1024;       // from a zip file, however small it is
 const IMPORT_PART_CHARS = 40000;                     // text without chapters is split into parts this long
 const IMPORT_MIN_CHAPTER_CHARS = 200;                // a "chapter" with less after its heading is a contents line
 const IMPORT_ID_PREFIX = "b-";
@@ -47,6 +48,7 @@ interface ImportZipEntry { name: string; method: number; size: number; offset: n
 class ImportZip {
   private readonly view: DataView;
   readonly entries = new Map<string, ImportZipEntry>();
+  private unpacked = 0;   // bytes decompressed so far
 
   constructor(private readonly bytes: ImportBytes) {
     this.view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
@@ -100,7 +102,17 @@ class ImportZip {
     if (entry.method !== 8) throw new ImportError(`${name} is compressed in a way this cannot read`);
     // Deflate, which browsers undo themselves
     const stream = new Blob([data]).stream().pipeThrough(new DecompressionStream("deflate-raw"));
-    return new Uint8Array(await new Response(stream).arrayBuffer());
+    const reader = stream.getReader();
+    const chunks: BlobPart[] = [];
+    for (let chunk = await reader.read(); !chunk.done; chunk = await reader.read()) {
+      this.unpacked += chunk.value.length;
+      if (this.unpacked > IMPORT_MAX_UNPACKED) {
+        void reader.cancel();
+        throw new ImportError("it unpacks to more than can be opened here");
+      }
+      chunks.push(chunk.value as ImportBytes);
+    }
+    return new Uint8Array(await new Blob(chunks).arrayBuffer());
   }
 
   async text(name: string): Promise<string> {
@@ -791,24 +803,35 @@ class ImportPalm {
 
 // PalmDOC's compression: literal bytes, runs of copied bytes, and earlier
 // text repeated from up to 2047 bytes back
-function importPalmDecompress(data: ImportBytes): number[] {
-  const out: number[] = [];
+function importPalmDecompress(data: ImportBytes): ImportBytes {
+  // Two bytes give ten at most
+  const out = new Uint8Array(data.length * 5 + 10);
+  let size = 0;
   for (let i = 0; i < data.length;) {
     const c = data[i++];
     if (c === 0 || (c >= 9 && c <= 0x7f)) {
-      out.push(c);
+      out[size++] = c;
     } else if (c <= 8) {
-      for (let n = 0; n < c && i < data.length; n++) out.push(data[i++]);
+      for (let n = 0; n < c && i < data.length; n++) out[size++] = data[i++];
     } else if (c >= 0xc0) {
-      out.push(0x20, c ^ 0x80);
+      out[size++] = 0x20;
+      out[size++] = c ^ 0x80;
     } else {
       const pair = (c << 8) | (data[i++] ?? 0);
       const distance = (pair >> 3) & 0x7ff;
       const length = (pair & 7) + 3;
-      for (let n = 0; n < length; n++) out.push(out[out.length - distance] ?? 0x20);
+      for (let n = 0; n < length; n++, size++) out[size] = distance > 0 && distance <= size ? out[size - distance] : 0x20;
     }
   }
-  return out;
+  return out.subarray(0, size);
+}
+
+// Pieces of bytes, one after another
+function importJoin(pieces: ImportBytes[]): ImportBytes {
+  const joined = new Uint8Array(pieces.reduce((sum, piece) => sum + piece.length, 0));
+  let offset = 0;
+  for (const piece of pieces) { joined.set(piece, offset); offset += piece.length; }
+  return joined;
 }
 
 // Bytes some MOBI files add to the end of each text record (flags in the
@@ -837,13 +860,13 @@ function importPalmText(palm: ImportPalm, header: DataView, flags: number): Impo
   const records = header.getUint16(8);
   if (compression === 17480) throw new ImportError("it is compressed in a Kindle format this cannot read (HUFF/CDIC): Calibre (calibre-ebook.com) can turn it into an EPUB");
   if (compression !== 1 && compression !== 2) throw new ImportError("it is compressed in a way this cannot read");
-  const parts: number[][] = [];
+  const parts: ImportBytes[] = [];
   for (let index = 1; index <= records && index < palm.count; index++) {
     let data = palm.record(index);
     data = data.subarray(0, data.length - importTrailingSize(data, flags));
-    parts.push(compression === 2 ? importPalmDecompress(data) : [...data]);
+    parts.push(compression === 2 ? importPalmDecompress(data) : data);
   }
-  return new Uint8Array(parts.flat());
+  return importJoin(parts);
 }
 
 const IMPORT_PICTURE_MAGIC: [number[], string][] = [
@@ -917,10 +940,7 @@ async function importMobi(bytes: ImportBytes, fileTitle: string): Promise<Import
       end = at;
     }
     pieces.unshift(raw.subarray(0, end));
-    const joined = new Uint8Array(pieces.reduce((sum, piece) => sum + piece.length, 0));
-    let offset = 0;
-    for (const piece of pieces) { joined.set(piece, offset); offset += piece.length; }
-    raw = joined;
+    raw = importJoin(pieces);
   }
   let html = decoder.decode(raw)
     .replace(/\bfilepos=["']?0*(\d+)["']?/gi, 'href="#filepos$1"')
@@ -1500,13 +1520,22 @@ async function importInbox(report: (message: string) => void): Promise<void> {
   const cache = await caches.open(LOCAL_CACHE_NAME);
   const keys = (await cache.keys()).filter(key => new URL(key.url).pathname.startsWith(LOCAL_INBOX_PATH));
   const files: File[] = [];
+  let shared = false;
   for (const key of keys) {
     const response = await cache.match(key);
     if (!response) continue;
+    shared ||= response.headers.has("X-Shared");
     const name = decodeURIComponent(response.headers.get("X-File-Name") ?? "shared file");
     files.push(new File([await response.blob()], name, { type: response.headers.get("Content-Type") ?? "" }));
   }
   if (files.length === 0) return;
+  // Sent through the share address, which any site can do: ask first. Files
+  // the reader dropped on a page (loaders.ts) are not marked.
+  if (shared && !window.confirm(`Add to My books?\n\n${files.map(file => file.name).join("\n")}\n\nChoose Cancel if you did not share this.`)) {
+    await Promise.all(keys.map(key => cache.delete(key)));
+    report("The shared file was not opened.");
+    return;
+  }
   const template = await importTemplateFor(files, report);
   if (!template) return;
   await importFiles(files, report, template);

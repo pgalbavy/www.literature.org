@@ -78,7 +78,7 @@ async function openBookFiles(work) {
         console.error("Could not open the file.", error);
         reportBookFiles(navigator.onLine === false
             ? "Could not open the file while offline: open My books once online first."
-            : "Could not open the file. Please try again.");
+            : "Could not open the file. Please reload the page and try again.");
     }
     window.literatureShelf?.show();
 }

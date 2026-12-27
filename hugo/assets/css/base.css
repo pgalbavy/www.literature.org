@@ -223,8 +223,8 @@ h6 { font-size: 16px; }
 }
 
 :where(.reader-button):hover {
-	background-color: #ccc;
-	color: #000;
+	background-color: var(--reader-hover, #ccc);
+	color: var(--reader-text, #000);
 }
 
 :where(.reader-disabled, .reader-button:disabled) {
@@ -278,7 +278,7 @@ h6 { font-size: 16px; }
 }
 
 :where(.reader-list li):hover {
-	background-color: #ccc;
+	background-color: var(--reader-hover, #ccc);
 }
 
 /* An icon before an entry's name in a list */

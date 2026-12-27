@@ -145,6 +145,12 @@ function loadPageNormally(url: URL, openAtEnd: boolean): void {
   window.location.assign(url.href);
 }
 
+// Staying on the page shown, so a page still on its way is no longer wanted
+function cancelLoad(): void {
+  pageRequest?.abort();
+  pageRequest = undefined;
+}
+
 // Keep the scroll position of the page being left, for Back
 function rememberScroll(): void {
   try {
@@ -160,6 +166,7 @@ function navigate(href: string, options: { openAtEnd?: boolean } = {}): void {
     return;
   }
   if (samePage(url, shownPage)) {
+    cancelLoad();
     if (url.hash) window.location.hash = url.hash;
     return;
   }
@@ -189,7 +196,9 @@ async function loadPage(url: URL, options: { openAtEnd: boolean; addToHistory: b
     }
     page = new DOMParser().parseFromString(fetched.html, "text/html");
   } catch (error) {
-    if ((error as Error).name === "AbortError") return;
+    // Overtaken: a failure (one fetched ahead is not aborted) must not send
+    // the reader back to this page
+    if (pageRequest !== request || (error as Error).name === "AbortError") return;
     console.error("Could not load the page in place; loading it normally.", error);
     fallBack();
     return;
@@ -296,6 +305,7 @@ function initializePageLoader(): void {
     const link = linkFrom(event.target);
     if (!link) return;
     const url = new URL(link.href, window.location.href);
+    if (samePage(url, shownPage)) cancelLoad();
     if (!loadableInPlace(url) || samePage(url, shownPage)) return;   // other sites; #fragments
     event.preventDefault();
     navigate(url.href);
@@ -303,7 +313,10 @@ function initializePageLoader(): void {
 
   window.addEventListener("popstate", (event: PopStateEvent) => {
     const url = new URL(window.location.href);
-    if (samePage(url, shownPage)) return;   // only the #fragment changed
+    if (samePage(url, shownPage)) {   // only the #fragment changed, or Forward before Back had loaded
+      cancelLoad();
+      return;
+    }
     if (!loadableInPlace(url)) {
       window.location.reload();
       return;

@@ -6,8 +6,8 @@
 // answer; this script registers it and does the saving. A book's contents
 // page has a "reader-book-tools" box (partials/book-tools.html) describing
 // the book; its chapters are the "reader-chapter-list" below. Saving puts
-// the contents page, the author's page and every chapter into BOOKS_CACHE,
-// and the book's details into LIBRARY_CACHE, which the My books page
+// the contents page, the author's page, every chapter and their pictures into
+// BOOKS_CACHE, and the book's details into LIBRARY_CACHE, which the My books page
 // (/saved/, content/saved.md, my-books.ts) lists. Everything stays in this browser.
 "use strict";
 // Shared with sw.ts, and with the other scripts (one global scope)
@@ -165,36 +165,68 @@ async function cacheAssets() {
     // The My books page (/saved/), shown offline for pages that were not saved
     navigator.serviceWorker?.controller?.postMessage("cache-saved-page");
 }
+// The pictures in a page's text: the site's own
+function pagePictures(html, address) {
+    if (!html.includes("<img"))
+        return [];
+    const page = new DOMParser().parseFromString(html, "text/html");
+    return [...page.querySelectorAll("body > article img[src]")]
+        .map(image => new URL(image.getAttribute("src"), address))
+        .filter(url => url.origin === window.location.origin && url.pathname.startsWith("/images/"))
+        .map(url => url.href);
+}
 async function saveBook(book, progress, signal) {
     const pages = [book.url, book.authorUrl, ...book.chapters.map(chapter => chapter.url)];
+    const pictures = new Set(); // found in the pages as they arrive
     const cache = await caches.open(OFFLINE_BOOKS_CACHE);
-    let done = 0;
-    let next = 0;
-    progress(done, pages.length);
-    const worker = async () => {
-        while (next < pages.length) {
-            if (signal.aborted)
-                throw new DOMException("Cancelled", "AbortError");
-            const page = pages[next++];
-            const response = await fetch(page, { ...BULK_FETCH, signal });
-            if (!response.ok)
-                throw new Error(`${page}: HTTP ${response.status}`);
-            await cache.put(page, await storableResponse(response));
-            progress(++done, pages.length);
+    // Stops every download when the reader cancels, or one of them fails
+    const stop = new AbortController();
+    signal.addEventListener("abort", () => stop.abort(), { once: true });
+    const download = async (addresses, what, read) => {
+        let done = 0;
+        let next = 0;
+        progress(done, addresses.length, what);
+        const worker = async () => {
+            while (next < addresses.length) {
+                if (stop.signal.aborted)
+                    throw new DOMException("Cancelled", "AbortError");
+                const address = addresses[next++];
+                const response = await fetch(address, { ...BULK_FETCH, signal: stop.signal });
+                if (!response.ok)
+                    throw new Error(`${address}: HTTP ${response.status}`);
+                await read?.(response.clone(), address);
+                await cache.put(address, await storableResponse(response));
+                progress(++done, addresses.length, what);
+            }
+        };
+        const workers = Array.from({ length: SAVE_CONCURRENCY }, () => worker().catch(error => {
+            stop.abort();
+            throw error;
+        }));
+        try {
+            await Promise.all(workers);
+        }
+        catch (error) {
+            await Promise.allSettled(workers); // nothing more is stored after this
+            throw error;
         }
     };
     try {
-        await Promise.all(Array.from({ length: SAVE_CONCURRENCY }, worker));
+        await download(pages, "page", async (response, address) => {
+            pagePictures(await response.text(), address).forEach(picture => pictures.add(picture));
+        });
+        if (pictures.size > 0)
+            await download([...pictures], "picture");
     }
     catch (error) {
         // Nothing half saved: the author's page may belong to another saved book
         const others = await savedBooks();
-        await Promise.all(pages.filter(page => !others.some(other => other.pages.includes(page)))
-            .map(page => cache.delete(page)));
+        await Promise.all([...pages, ...pictures].filter(address => !others.some(other => other.pages.includes(address)))
+            .map(address => cache.delete(address)));
         throw error;
     }
     await cacheAssets();
-    const record = { ...book, saved: new Date().toISOString(), pages };
+    const record = { ...book, saved: new Date().toISOString(), pages: [...pages, ...pictures] };
     const library = await caches.open(OFFLINE_LIBRARY_CACHE);
     await library.put(libraryKey(book.url), new Response(JSON.stringify(record), {
         headers: { "Content-Type": "application/json" },
@@ -309,7 +341,7 @@ async function setUpBookTools(tools) {
             console.error("Could not make the EPUB.", error);
             status.textContent = navigator.onLine === false
                 ? "Could not make the EPUB while offline: save the book for offline reading first."
-                : "Could not make the EPUB. Please try again.";
+                : "Could not make the EPUB. Please reload the page and try again.";
         }
         finally {
             epub.disabled = false;
@@ -344,8 +376,8 @@ async function setUpBookTools(tools) {
             try {
                 status.textContent = "Saving…";
                 await bookChapters(book);
-                await saveBook(book, (done, total) => {
-                    status.textContent = `Saving: ${done} of ${plural(total, "page")}…`;
+                await saveBook(book, (done, total, what) => {
+                    status.textContent = `Saving: ${done} of ${plural(total, what)}…`;
                 }, saving.signal);
                 await show();
                 status.textContent = `Saved: ${plural(book.chapters.length, "chapter")}, readable offline in this browser. See My books in the menu.`;

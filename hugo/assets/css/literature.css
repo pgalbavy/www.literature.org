@@ -618,12 +618,6 @@ article {
 	float: none;
 }
 
-@media print {
-	header {
-		visibility: hidden;
-	}
-}
-
 article.reader-content {
 	width: 100%;
 	max-width: 72ch;
@@ -852,6 +846,7 @@ body > article:not(.reader-content) .icon.md-lit {
 	width: min(32rem, calc(100vw - 2rem));
 	max-width: 100%;
 	max-height: calc(100vh - 2rem);
+	max-height: calc(100dvh - 2rem);
 	overflow-y: auto;
 	padding: 1.25rem;
 	border: 1px solid #888;
@@ -1088,6 +1083,7 @@ body > article:not(.reader-content) .icon.md-lit {
 	--reader-accent: #00796b;
 	--reader-accent-hover: #00695c;
 	--reader-accent-text: #00796b;
+	--reader-hover: #ccc;   /* behind a button or list row under the pointer */
 	--reader-drawer-width: min(18rem, 85vw);
 	/* Toolbar and drawer sizes: icons and menu labels grow a little with the
 	   window, and every button stays at least 44px across for touch */
@@ -1095,7 +1091,7 @@ body > article:not(.reader-content) .icon.md-lit {
 	--ui-target: max(44px, calc(var(--ui-icon) + 20px));
 	--ui-label: clamp(16px, 13px + 0.35vw, 19px);
 	/* The top and bottom bars and the running head follow the reader's text
-	   size, at 40% of its rate: reader-settings.js (and head.html, before
+	   size, at 40% of its rate: reader-settings.js (and head.js, before
 	   the first paint) set --reader-ui-scale from it, 1 at the default 16pt,
 	   0.75 at 6pt and 1.4 at 32pt */
 	--reader-ui-scale: 1;
@@ -1113,15 +1109,19 @@ body > article:not(.reader-content) .icon.md-lit {
 	--reader-surface: #25282a;
 	--reader-text: #eee;
 	--reader-accent-text: #26a69a;
+	--reader-hover: #3d4245;
 }
 
+/* "System", which is also the theme until reader-settings.js has run (or
+   without JavaScript): neither light nor dark chosen */
 @media (prefers-color-scheme: dark) {
-	:root[data-reader-theme="system"] {
+	:root:not([data-reader-theme="light"], [data-reader-theme="dark"]) {
 		color-scheme: dark;
 		--reader-page: #181a1b;
 		--reader-surface: #25282a;
 		--reader-text: #eee;
 		--reader-accent-text: #26a69a;
+		--reader-hover: #3d4245;
 	}
 }
 
@@ -1140,7 +1140,7 @@ body > article:not(.reader-content) .icon.md-lit {
 }
 
 @media (prefers-color-scheme: dark) {
-	:root[data-reader-theme="system"]:has(.reader-toolbar--local) {
+	:root:not([data-reader-theme="light"], [data-reader-theme="dark"]):has(.reader-toolbar--local) {
 		--reader-accent-text: #d79bc8;
 	}
 }
@@ -2055,6 +2055,7 @@ article.reader-content img.reader-zoomable:focus-visible {
 
 html[data-reader-paged="true"] article.reader-content img {
 	max-height: calc(100vh - var(--reader-toolbar-height) - var(--reader-progress-height) - 3rem - var(--reader-head-space));
+	max-height: calc(100dvh - var(--reader-toolbar-height) - var(--reader-progress-height) - 3rem - var(--reader-head-space));
 	object-fit: contain;
 	break-inside: avoid;
 }
@@ -2469,7 +2470,7 @@ article .reader-bar-item:focus-visible {
 }
 
 /* ── Without JavaScript ────────────────────────────────
- * The inline script in head.html marks <html> with "js". Without it the
+ * head.js (partials/head.html) marks <html> with "js". Without it the
  * buttons that only scripts can work are hidden; the text, breadcrumbs and
  * chapter arrows are plain links, and the drawer's links are a plain list
  * below the top bar. */
@@ -2968,7 +2969,9 @@ body > article .reader-shelf-author-name {
 .reader-search-dialog {
 	width: min(40rem, calc(100vw - 2rem));
 	max-height: calc(100vh - 10vh - 1rem);
+	max-height: calc(100dvh - 10dvh - 1rem);
 	margin: 6vh auto auto;
+	margin-top: 6dvh;
 }
 
 .reader-search-form {
@@ -3058,4 +3061,43 @@ html[data-reader-fullscreen="true"] .reader-toolbar-actions > .reader-search-tog
 /* Search and Saved books need the scripts */
 html:not(.js) :is(.reader-search-toggle, .reader-drawer-saved) {
 	display: none !important;
+}
+
+/* ── Printing ──────────────────────────────────────────
+ * The text only, in black on white, every page of it: page mode's fixed box
+ * of columns would otherwise print the one screen showing. !important to
+ * outrank the page and book mode rules, whatever their attributes.
+ */
+@media print {
+	.reader-toolbar,
+	#sidebar,
+	.reader-drawer-scrim,
+	.reader-progress-bar,
+	.reader-page-spacer {
+		display: none !important;
+	}
+
+	html,
+	body {
+		height: auto !important;
+		overflow: visible !important;
+		padding: 0 !important;
+		background: #fff !important;
+		color: #000 !important;
+	}
+
+	article.reader-content {
+		position: static !important;
+		width: auto !important;
+		max-width: none !important;
+		margin: 0 !important;
+		padding: 0 !important;
+		overflow: visible !important;
+		column-count: auto !important;
+		column-rule: none !important;
+	}
+
+	article.reader-content img {
+		max-height: none !important;
+	}
 }

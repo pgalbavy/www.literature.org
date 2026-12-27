@@ -136,6 +136,11 @@ function loadPageNormally(url, openAtEnd) {
     }
     window.location.assign(url.href);
 }
+// Staying on the page shown, so a page still on its way is no longer wanted
+function cancelLoad() {
+    pageRequest?.abort();
+    pageRequest = undefined;
+}
 // Keep the scroll position of the page being left, for Back
 function rememberScroll() {
     try {
@@ -151,6 +156,7 @@ function navigate(href, options = {}) {
         return;
     }
     if (samePage(url, shownPage)) {
+        cancelLoad();
         if (url.hash)
             window.location.hash = url.hash;
         return;
@@ -182,7 +188,9 @@ async function loadPage(url, options) {
         page = new DOMParser().parseFromString(fetched.html, "text/html");
     }
     catch (error) {
-        if (error.name === "AbortError")
+        // Overtaken: a failure (one fetched ahead is not aborted) must not send
+        // the reader back to this page
+        if (pageRequest !== request || error.name === "AbortError")
             return;
         console.error("Could not load the page in place; loading it normally.", error);
         fallBack();
@@ -297,6 +305,8 @@ function initializePageLoader() {
         if (!link)
             return;
         const url = new URL(link.href, window.location.href);
+        if (samePage(url, shownPage))
+            cancelLoad();
         if (!loadableInPlace(url) || samePage(url, shownPage))
             return; // other sites; #fragments
         event.preventDefault();
@@ -304,8 +314,10 @@ function initializePageLoader() {
     });
     window.addEventListener("popstate", (event) => {
         const url = new URL(window.location.href);
-        if (samePage(url, shownPage))
-            return; // only the #fragment changed
+        if (samePage(url, shownPage)) { // only the #fragment changed, or Forward before Back had loaded
+            cancelLoad();
+            return;
+        }
         if (!loadableInPlace(url)) {
             window.location.reload();
             return;

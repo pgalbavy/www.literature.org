@@ -2,11 +2,11 @@
      with a dimmed backdrop that closes it (hugo-nav.ts, which makes it
      inert while closed). Without JavaScript it is a plain list of links
      below the top bar. One navigation landmark: the links. */}}
-<div class="reader-drawer-scrim" onclick="w3_close()" aria-hidden="true"></div>
+<div class="reader-drawer-scrim" aria-hidden="true"></div>
 <div id="sidebar" class="reader-drawer" data-open="false">
-    <button class="reader-drawer-close" type="button" onclick="w3_close()" title="Close navigation menu" aria-label="Close navigation menu">{{ partial "icon.html" (dict "Name" "close" "Class" "md-lit") }}</button>
+    <button class="reader-drawer-close" type="button" title="Close navigation menu" aria-label="Close navigation menu">{{ partial "icon.html" (dict "Name" "close" "Class" "md-lit") }}</button>
     <nav id="sidebar-links" class="reader-bar-block" aria-label="Site navigation">
-      <a class="reader-bar-item reader-button" href="/" aria-label="literature.org" title="literature.org" onclick="if(typeof window!=='undefined'&&window.__literatureHomeClick)window.__literatureHomeClick();">{{ partial "icon.html" (dict "Name" "home" "Class" "md-lit") }}<span class="reader-drawer-label">literature.org</span></a>
+      <a class="reader-bar-item reader-button" href="/" aria-label="literature.org" title="literature.org">{{ partial "icon.html" (dict "Name" "home" "Class" "md-lit") }}<span class="reader-drawer-label">literature.org</span></a>
       <a class="reader-bar-item reader-button" href="/authors/" aria-label="Authors" title="Authors">{{ partial "icon.html" (dict "Name" "people" "Class" "md-lit") }}<span class="reader-drawer-label">Authors</span></a>
       {{ $parts := split (trim .RelPermalink "/") "/" }}
       {{ if and (eq .Section "authors") (ge (len $parts) 2) }}

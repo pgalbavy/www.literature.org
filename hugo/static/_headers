@@ -4,6 +4,11 @@
 # show immediately. Everything below would otherwise also be revalidated on
 # every page view, costing a round trip per file.
 
+# Only this site's own scripts run, and no other site may frame a page. The
+# same policy is in ts/sw.ts, for pages of books from the reader's files
+/*
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
+
 # CSS and JS bundles built by the Hugo layouts: the file name contains a hash
 # of the content, so a change always gets a new URL and these never go stale
 /bundle/*

@@ -85,7 +85,7 @@ function setStatus(message: string): void {
 }
 
 // The bars and running head grow and shrink with the text at 40% of its
-// rate: 1 at 16pt (literature.css, --reader-ui-scale). head.html repeats this
+// rate: 1 at 16pt (literature.css, --reader-ui-scale). head.ts repeats this
 // before the first paint.
 function uiScale(size: number): number {
   return Math.round((1 + ((size - 16) / 16) * 0.4) * 1000) / 1000;

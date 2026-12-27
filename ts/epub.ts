@@ -21,7 +21,7 @@ const EPUB_KEEP = new Set(["p", "em", "strong", "i", "b", "u", "br", "hr", "bloc
   "ul", "ol", "li", "dl", "dt", "dd", "h2", "h3", "h4", "h5", "h6", "sup", "sub", "small", "pre", "code",
   "abbr", "a", "div", "section", "table", "thead", "tbody", "tr", "th", "td"]);
 const EPUB_DROP = new Set(["script", "style", "svg", "button", "nav", "form", "input", "select",
-  "textarea", "img", "picture", "video", "audio", "iframe", "noscript", "template"]);
+  "textarea", "video", "audio", "iframe", "noscript", "template"]);
 
 const EPUB_STYLE = `body { margin: 0 4%; line-height: 1.5; }
 h1 { margin: 2em 0 1.5em; font-size: 1.4em; font-weight: normal; text-align: center; }
@@ -39,6 +39,7 @@ hr { margin: 1.5em 25%; border: 0; border-top: 1px solid; }
 .about .links { clear: left; margin-top: 1em; }
 nav ol { list-style: none; padding: 0; }
 nav li { margin: 0.3em 0; }
+img { max-width: 100%; height: auto; }
 `;
 
 function xmlEscape(text: string): string {
@@ -47,6 +48,41 @@ function xmlEscape(text: string): string {
 
 function chapterFile(index: number): string {
   return `chapter-${String(index + 1).padStart(3, "0")}.xhtml`;
+}
+
+// ── Pictures ───────────────────────────────────────────────────────────
+
+const EPUB_PICTURE_TYPES: Record<string, string> = {
+  jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", gif: "image/gif", webp: "image/webp", svg: "image/svg+xml",
+};
+
+interface EpubPicture { file: string; type: string; data: Uint8Array }
+
+// A book's pictures, by address: each fetched once. null: it could not be had
+type EpubPictures = Map<string, Promise<EpubPicture | null>>;
+
+// The address of one of the site's own pictures, or "" for anything else
+function epubPictureAddress(image: Element, base: URL): string {
+  const url = new URL(image.getAttribute("src") ?? "", base);
+  return url.origin === base.origin && /\.(jpe?g|png|gif|webp|svg)$/i.test(url.pathname) ? url.href : "";
+}
+
+function fetchPicture(address: string, pictures: EpubPictures): Promise<EpubPicture | null> {
+  let picture = pictures.get(address);
+  if (!picture) {
+    const extension = address.slice(address.lastIndexOf(".") + 1).toLowerCase();
+    const file = `images/${pictures.size + 1}.${extension}`;
+    // The saved copy if there is one, as for the pages (fetchBookPage())
+    const saved = offlineSupported() ? caches.match(address, { cacheName: OFFLINE_BOOKS_CACHE }) : Promise.resolve(undefined);
+    picture = saved
+      .then(async copy => copy ?? fetch(address, BULK_FETCH))
+      .then(async response => response.ok
+        ? { file, type: EPUB_PICTURE_TYPES[extension], data: new Uint8Array(await response.arrayBuffer()) }
+        : null)
+      .catch(() => null);
+    pictures.set(address, picture);
+  }
+  return picture;
 }
 
 // ── XHTML ──────────────────────────────────────────────────────────────
@@ -87,7 +123,8 @@ function xhtmlElement(doc: XMLDocument, name: string, text?: string, attributes:
 // Copies a chapter's nodes into the XHTML document, keeping only text
 // elements. Links to other chapters of the book point to their files; other
 // links to the site become full addresses.
-function copyChapterNodes(source: Node, target: Element, doc: XMLDocument, base: URL, chapterFiles: Map<string, string>): void {
+function copyChapterNodes(source: Node, target: Element, doc: XMLDocument, base: URL, chapterFiles: Map<string, string>,
+  pictures: Map<string, string>): void {
   for (const node of source.childNodes) {
     if (node.nodeType === Node.TEXT_NODE) {
       target.append(doc.createTextNode(node.textContent ?? ""));
@@ -97,8 +134,16 @@ function copyChapterNodes(source: Node, target: Element, doc: XMLDocument, base:
     const element = node as Element;
     const name = element.localName.toLowerCase();
     if (EPUB_DROP.has(name) || element.hasAttribute("hidden") || element.getAttribute("aria-hidden") === "true") continue;
+    if (name === "img") {
+      const alt = element.getAttribute("alt") ?? "";
+      const file = pictures.get(epubPictureAddress(element, base));
+      // One that could not be fetched leaves its description
+      if (file) target.append(xhtmlElement(doc, "img", undefined, { src: file, alt }));
+      else if (alt) target.append(doc.createTextNode(`[${alt}]`));
+      continue;
+    }
     if (!EPUB_KEEP.has(name)) {
-      copyChapterNodes(element, target, doc, base, chapterFiles);
+      copyChapterNodes(element, target, doc, base, chapterFiles, pictures);
       continue;
     }
     const copy = doc.createElementNS(XHTML_NS, name);
@@ -113,13 +158,14 @@ function copyChapterNodes(source: Node, target: Element, doc: XMLDocument, base:
         } catch (_) { /* a link that is not an address: keep the text */ }
       }
     }
-    copyChapterNodes(element, copy, doc, base, chapterFiles);
+    copyChapterNodes(element, copy, doc, base, chapterFiles, pictures);
     target.append(copy);
   }
 }
 
 // A chapter's XHTML, and how many words it has (for the title page)
-function chapterXhtml(html: string, chapter: BookChapter, chapterFiles: Map<string, string>): { xhtml: string; words: number } {
+async function chapterXhtml(html: string, chapter: BookChapter, chapterFiles: Map<string, string>,
+  pictures: EpubPictures): Promise<{ xhtml: string; words: number }> {
   const page = new DOMParser().parseFromString(html, "text/html");
   const article = page.querySelector("body > article");
   if (!article) throw new Error(`${chapter.url}: no chapter text`);
@@ -129,7 +175,14 @@ function chapterXhtml(html: string, chapter: BookChapter, chapterFiles: Map<stri
   const section = xhtmlElement(doc, "section");
   section.setAttributeNS(EPUB_NS, "epub:type", "chapter");
   section.append(xhtmlElement(doc, "h1", chapter.title));
-  copyChapterNodes(article, section, doc, new URL(chapter.url), chapterFiles);
+  const base = new URL(chapter.url);
+  const found = new Map<string, string>();   // address → file in the EPUB
+  for (const image of article.querySelectorAll("img")) {
+    const address = epubPictureAddress(image, base);
+    const picture = address ? await fetchPicture(address, pictures) : null;
+    if (picture) found.set(address, picture.file);
+  }
+  copyChapterNodes(article, section, doc, base, chapterFiles, found);
   body.append(section);
   const words = (article.textContent ?? "").split(/\s+/).filter(word => /[\p{L}\p{N}]/u.test(word)).length;
   return { xhtml: serializeXhtml(doc), words };
@@ -233,7 +286,7 @@ ${points}
 `;
 }
 
-function packageOpf(book: BookInfo, identifier: string): string {
+function packageOpf(book: BookInfo, identifier: string, pictures: EpubPicture[]): string {
   const modified = (book.updated && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$/.test(book.updated)
     ? book.updated : new Date().toISOString().replace(/\.\d+Z$/, "Z"));
   const metadata = [
@@ -255,6 +308,7 @@ function packageOpf(book: BookInfo, identifier: string): string {
     `<item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>`,
     `<item id="ncx" href="toc.ncx" media-type="application/x-dtbncx+xml"/>`,
     `<item id="style" href="style.css" media-type="text/css"/>`,
+    ...pictures.map((picture, index) => `<item id="image-${index + 1}" href="${picture.file}" media-type="${picture.type}"/>`),
     ...book.chapters.map((_, index) =>
       `<item id="chapter-${index + 1}" href="${chapterFile(index)}" media-type="application/xhtml+xml"/>`),
   ];
@@ -407,12 +461,13 @@ async function makeEpub(book: BookInfo, report: (message: string) => void): Prom
   let next = 0;
   let done = 0;
   let words = 0;
+  const pictures: EpubPictures = new Map();
   report(`Making the EPUB: chapter 0 of ${book.chapters.length}…`);
   const fetcher = async (): Promise<void> => {
     while (next < book.chapters.length) {
       const index = next++;
       const chapter = book.chapters[index];
-      const converted = chapterXhtml(await fetchBookPage(chapter.url), chapter, chapterFiles);
+      const converted = await chapterXhtml(await fetchBookPage(chapter.url), chapter, chapterFiles, pictures);
       texts[index] = converted.xhtml;
       words += converted.words;
       report(`Making the EPUB: chapter ${++done} of ${book.chapters.length}…`);
@@ -422,15 +477,17 @@ async function makeEpub(book: BookInfo, report: (message: string) => void): Prom
 
   const identifier = await bookIdentifier(book.canonicalUrl);
   const encode = (text: string): Uint8Array => new TextEncoder().encode(text);
+  const fetched = (await Promise.all(pictures.values())).filter((picture): picture is EpubPicture => picture !== null);
   return zipFiles([
     { name: "mimetype", data: encode("application/epub+zip"), store: true },
     { name: "META-INF/container.xml", data: encode(CONTAINER_XML) },
-    { name: "OEBPS/package.opf", data: encode(packageOpf(book, identifier)) },
+    { name: "OEBPS/package.opf", data: encode(packageOpf(book, identifier, fetched)) },
     { name: "OEBPS/nav.xhtml", data: encode(navXhtml(book)) },
     { name: "OEBPS/toc.ncx", data: encode(tocNcx(book, identifier)) },
     { name: "OEBPS/style.css", data: encode(EPUB_STYLE) },
     { name: "OEBPS/title.xhtml", data: encode(titlePageXhtml(book, { words, made: new Date() })) },
     ...texts.map((text, index) => ({ name: `OEBPS/${chapterFile(index)}`, data: encode(text) })),
+    ...fetched.map(picture => ({ name: `OEBPS/${picture.file}`, data: picture.data, store: true })),
   ]);
 }
 

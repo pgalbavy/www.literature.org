@@ -3,7 +3,7 @@
 {{ $parts := split (trim .Page.RelPermalink "/") "/" }}
 {{ $chapter := or .Local (and (eq .Page.Section "authors") (ge (len $parts) 4)) }}
 <header class="reader-toolbar{{ if not $chapter }} reader-toolbar--titled{{ end }}{{ if .Local }} reader-toolbar--local{{ end }}" style="font-size:18px; white-space: nowrap">
-  <button class="reader-bar-item reader-button reader-menu-toggle" onclick="w3_toggle()" type="button" title="Open navigation menu" aria-label="Open navigation menu" aria-controls="sidebar" aria-expanded="false">{{ partial "icon.html" (dict "Name" "menu" "Class" "md-lit") }}</button>
+  <button class="reader-bar-item reader-button reader-menu-toggle" type="button" title="Open navigation menu" aria-label="Open navigation menu" aria-controls="sidebar" aria-expanded="false">{{ partial "icon.html" (dict "Name" "menu" "Class" "md-lit") }}</button>
   {{/* A book from the reader's own device (layouts/local/single.html):
        the chapter drop-down, the arrows and the running head are filled in
        by import.ts, which keeps the arrow or the disabled one */}}

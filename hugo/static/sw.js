@@ -7,6 +7,7 @@
 //
 //   - Saved books (offline.ts, "Save for offline reading") are in BOOKS_CACHE,
 //     and refreshed here whenever one of their pages is read online.
+//     Their pictures are saved too, and shown from the copy.
 //   - The last RECENT_LIMIT other pages read are in PAGES_CACHE, so the page
 //     in front of the reader survives a dropped connection.
 //   - The CSS and JS bundles, fonts and icon sprite are in ASSETS_CACHE,
@@ -54,6 +55,9 @@ const NETWORK_TIMEOUT_MS = 6000;
 // Fonts keep their names when replaced (static/_headers): a copy older than
 // this is fetched again in the background
 const FONT_REFRESH_MS = 30 * 24 * 60 * 60 * 1000;
+// For pages of books from the reader's files, which this worker makes; the
+// site's own pages get the same from static/_headers
+const PAGE_CSP = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'";
 // Sent with the many pages fetched to save a book or make an EPUB
 // (offline.ts): they are not kept as recently read pages
 const BULK_HEADER = "X-Literature-Bulk";
@@ -117,13 +121,18 @@ async function cacheFirst(event, request) {
         }
         return cached;
     }
+    // A page saved before the site changed asks for an older bundle, which
+    // cannot be had offline and is gone from the site
+    const newest = async () => {
+        const [key] = await sameFamily(cache, url.pathname);
+        return key ? cache.match(key) : undefined;
+    };
     try {
-        return await fetchAndKeepAsset(cache, request);
+        const response = await fetchAndKeepAsset(cache, request);
+        return response.ok ? response : await newest() ?? response;
     }
     catch (error) {
-        // Offline, asked for an older bundle by a page saved before the site changed
-        const [newest] = await sameFamily(cache, url.pathname);
-        const fallback = newest && await cache.match(newest);
+        const fallback = await newest();
         if (fallback)
             return fallback;
         throw error;
@@ -196,6 +205,8 @@ async function networkFirst(event, request) {
     const saved = home ? await savedBooksPage() : await cachedPage(url);
     try {
         const response = await (saved ? Promise.race([network, timeout(NETWORK_TIMEOUT_MS)]) : network);
+        if (saved && response.status >= 500)
+            return saved; // the server is in trouble
         if (!home)
             event.waitUntil(keepPage(request, response.clone()).catch(() => undefined));
         return response;
@@ -206,6 +217,10 @@ async function networkFirst(event, request) {
             event.waitUntil(network.then(response => keepPage(request, response)).catch(() => undefined));
         if (saved)
             return saved;
+        // A page being saved or put in an EPUB (offline.ts) must fail, not be
+        // given another page in its place
+        if (request.headers.has(BULK_HEADER))
+            throw error;
         // Not saved: the My books page explains (offline.ts). Also for
         // page-loader.ts, whose fetch() of a page is not a navigation.
         const fallback = await savedBooksPage();
@@ -213,6 +228,19 @@ async function networkFirst(event, request) {
             return fallback;
         throw error;
     }
+}
+// A picture: a saved book's from its copy, fetched again behind it in case
+// it has been replaced; any other from the network
+async function picture(event, request) {
+    const cache = await caches.open(BOOKS_CACHE);
+    const saved = await cache.match(request.url);
+    if (!saved)
+        return fromNetwork(event, request);
+    event.waitUntil(fetch(request).then(async (response) => {
+        if (response.ok)
+            await cache.put(request.url, await storable(response));
+    }).catch(() => undefined));
+    return saved;
 }
 // The My books page, the shell of a book from the reader's device and the
 // search index: one copy each, whatever the address's ?query (a file shared to the app opens
@@ -227,6 +255,8 @@ async function networkFirstAsset(event, request) {
     const cached = await cache.match(key.href);
     try {
         const response = await (cached ? Promise.race([network, timeout(NETWORK_TIMEOUT_MS)]) : network);
+        if (cached && response.status >= 500)
+            return cached;
         if (response.ok)
             event.waitUntil(storable(response.clone()).then(copy => cache.put(key.href, copy)).catch(() => undefined));
         return response;
@@ -265,6 +295,11 @@ async function localFile(event, request) {
     const url = new URL(request.url);
     url.hash = "";
     url.search = "";
+    // Files waiting to be opened are only read from the cache (import.ts).
+    // They are never served: any site can send one here (receiveShare()), and
+    // an HTML file would run its scripts as this site
+    if (url.pathname.startsWith(LOCAL_INBOX))
+        return new Response("Not found", { status: 404, headers: { "Content-Type": "text/plain" } });
     const cache = await caches.open(LOCAL_CACHE);
     const found = await cache.match(url.href) ?? (otherAddress(url) ? await cache.match(otherAddress(url)) : undefined);
     if (found)
@@ -309,7 +344,15 @@ async function currentLocalPage(response) {
     // Pictures in books opened before their sizes were kept: not left to
     // load late, which would move the text (and the pages) under the reader
     html = html.replace(/<img\b(?![^>]*\swidth=)([^>]*?)\sloading=["']?lazy["']?/gi, "<img$1");
-    return new Response(html, { status: response.status, headers: response.headers });
+    // Pages made before 2026-12-27 have the head script written into them,
+    // which the policy would block: the site's script file instead
+    const head = newest.get("/bundle/head.min.*.js");
+    if (head)
+        html = html.replace(/<script>[\s\S]*?<\/script>/, () => `<script src="${head}"></script>`);
+    const headers = new Headers(response.headers);
+    if (!html.includes("<script>"))
+        headers.set("Content-Security-Policy", PAGE_CSP);
+    return new Response(html, { status: response.status, headers });
 }
 // Files shared to the installed app: kept for the My books page, which
 // opens them (import.ts) when sent there with ?import=shared
@@ -323,7 +366,8 @@ async function receiveShare(request) {
             if (typeof value === "string")
                 continue;
             await cache.put(`${LOCAL_INBOX}${stamp}-${index++}`, new Response(value, {
-                headers: { "Content-Type": value.type || "application/octet-stream", "X-File-Name": encodeURIComponent(value.name) },
+                // X-Shared: the reader is asked before these are opened (import.ts)
+                headers: { "Content-Type": value.type || "application/octet-stream", "X-File-Name": encodeURIComponent(value.name), "X-Shared": "1" },
             }));
         }
     }
@@ -370,6 +414,11 @@ worker.addEventListener("fetch", (event) => {
     }
     else if (url.pathname.startsWith("/local/")) {
         event.respondWith(localFile(event, request));
+    }
+    else if (url.pathname.startsWith("/images/")) {
+        // Not those being saved (BULK_HEADER), which must come from the site
+        if (!request.headers.has(BULK_HEADER))
+            event.respondWith(picture(event, request));
     }
     else if (isAsset(url.pathname)) {
         event.respondWith(cacheFirst(event, request));

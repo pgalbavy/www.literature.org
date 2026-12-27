@@ -53,7 +53,24 @@ function setNavigationToggleState(open) {
         btn.title = open ? "Close navigation menu" : "Open navigation menu";
     });
 }
-// Public window globals for Hugo templates
+// The drawer's buttons and home link, which a page loading in place
+// replaces. Pages kept in the browser from before 2026-12-27 still have
+// onclick attributes, removed here so they do not act as well (capture: this
+// runs before them).
+document.addEventListener("click", (event) => {
+    const control = event.target instanceof Element
+        ? event.target.closest(".reader-menu-toggle, .reader-drawer-close, .reader-drawer-scrim, .reader-drawer a[href='/']") : null;
+    if (!control)
+        return;
+    control.removeAttribute("onclick");
+    if (control.matches(".reader-menu-toggle"))
+        w3_toggle();
+    else if (control.matches("a"))
+        window.__literatureHomeClick?.(); // reader-settings.ts
+    else
+        w3_close();
+}, true);
+// Public window globals
 function w3_open() {
     const sidebar = initializeNavigationDrawer();
     if (!sidebar || sidebar.dataset.open === "true")
