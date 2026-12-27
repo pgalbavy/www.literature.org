@@ -216,7 +216,7 @@ function shelfRow(kind, text, href, words, when, whenLabel, buttons) {
 function readingRow(book, place, share) {
     return shelfRow("reading", `${place.chapterTitle} · ${place.percent}% read`, placeAddress(place), place.words, place.updated, "Read", [
         rowButton("bookmark_border", `Bookmark your place in ${book.title}`, () => {
-            const { percent: _percent, updated: _updated, chapterIndex, ...where } = place;
+            const { percent: _percent, updated: _updated, through: _through, chapterIndex, ...where } = place;
             const bookmarks = readBookmarks();
             if (!bookmarks.some(mark => samePlace(mark, where))) {
                 writeBookmarks([...bookmarks, { ...where, chapterIndex: chapterIndex ?? 0, added: new Date().toISOString() }]);

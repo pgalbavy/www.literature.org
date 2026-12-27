@@ -8,6 +8,9 @@ const PAGE_LOADED_EVENT = "literature-page-loaded";
 // this one loads first, so the names are defined here for all of them.
 const READER_SETTINGS_EVENT = "reader-settings-changed";
 const READER_PAGE_EVENT = "reader-page-changed";
+// Each book's reading place (reading-progress.ts), which reader-mode.ts
+// reads as it lays out a chapter
+const PROGRESS_KEY = "literature.org.readingProgress";
 
 // A click on a dialog's backdrop (outside its box) closes it: Settings,
 // Info and Search

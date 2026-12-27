@@ -1,8 +1,7 @@
 /* Reading fonts, each with real italic, bold and bold italic so emphasis in
    the text is not faked by slanting or thickening the regular letters.
    Fontsource 5.3.0, SIL Open Font License: see the *-OFL.txt files in
-   static/fonts. The older open-sans-v17 and karla-v13 files stay for the
-   EPUB export (ts/epub.ts).
+   static/fonts.
 
    Each font comes in parts by alphabet (Fontsource's subsets): Latin, which
    the site's own books need, and for books from readers' own files
@@ -2633,7 +2632,6 @@ html:not(.js) #sidebar-links .reader-bar-item {
 
 /* My books: the list of books (ts/my-books.ts), and how to install the
    site as an app under its own heading */
-.reader-mybooks-section,
 .reader-saved-help {
 	margin-top: 1.5rem;
 }
@@ -2643,7 +2641,6 @@ html:not(.js) #sidebar-links .reader-bar-item {
 	border-top: 1px solid rgb(128 128 128 / 30%);
 }
 
-.reader-mybooks-section h2,
 .reader-saved-help h2 {
 	margin: 0 0 0.5rem;
 	font-size: 1.25em;
@@ -2737,7 +2734,6 @@ html:not(.js) #sidebar-links .reader-bar-item {
 	opacity: 0.75;
 }
 
-.reader-saved-details,
 .reader-saved-usage {
 	font-size: 0.9rem;
 	opacity: 0.75;

@@ -292,6 +292,7 @@ function showPage(page, rememberAnchor = true, animate = false) {
     if (rememberAnchor) {
         pageAnchor = findAnchor(article);
         pageFraction = pageCount > 1 ? currentPage / (pageCount - 1) : 0;
+        schedulePlace();
     }
     updateProgressBar();
     window.dispatchEvent(new CustomEvent(READER_PAGE_EVENT, {
@@ -351,7 +352,7 @@ function relayout() {
 // from the end" request from the following chapter (openAtEnd when loaded in
 // place, sessionStorage after a normal load). Otherwise keep the paragraph
 // the reader was looking at in scroll mode.
-function enterPaged(fresh, openAtEnd = false) {
+function enterPaged(fresh, openAtEnd = false, place) {
     const article = pagedArticle();
     if (!article)
         return;
@@ -369,8 +370,14 @@ function enterPaged(fresh, openAtEnd = false) {
         }
         catch (_) { /* noop */ }
         const target = fragmentTarget();
-        if (target)
-            startPage = pageOfElement(target);
+        const kept = place && document.getElementById(place.paragraph);
+        // The place before the #fragment: the reader may have read on from it
+        if (kept)
+            startPage = pageOfElement(kept, place.fragment);
+        else if (place)
+            startPage = Math.round(place.fraction * (pageCount - 1));
+        else if (target)
+            startPage = pageOfElement(target, Math.round(keptPart(target) * target.getClientRects().length));
         else if (openAtEnd)
             startPage = pageCount - 1;
     }
@@ -407,6 +414,72 @@ function applyMode() {
         document.documentElement.dataset.readerPaged = "false";
         updateProgressBar();
     }
+}
+const PLACE_DELAY_MS = 250; // browsers limit how often an entry may change
+let placeTimer;
+let placePath = ""; // the chapter showing
+function savePlace() {
+    window.clearTimeout(placeTimer);
+    placeTimer = undefined;
+    // Not while another entry's page is still on its way (page-loader.ts)
+    if (!pagedArticle() || window.location.pathname !== placePath)
+        return;
+    const anchor = pagedActive ? pageAnchor : undefined;
+    const paragraph = anchor?.element ?? window.literatureReader?.visibleParagraph();
+    const place = {
+        path: placePath,
+        paragraph: paragraph?.id ?? "",
+        fragment: anchor?.fragment ?? 0,
+        offset: paragraph?.getBoundingClientRect().top ?? 0,
+        fraction: pageFraction,
+    };
+    try {
+        history.replaceState({ ...(history.state ?? {}), readerPlace: place }, "");
+    }
+    catch (_) { /* refused: too many changes */ }
+}
+function schedulePlace() {
+    placeTimer ?? (placeTimer = window.setTimeout(savePlace, PLACE_DELAY_MS));
+}
+function savedPlace() {
+    const place = history.state?.readerPlace;
+    return place?.path === window.location.pathname ? place : undefined;
+}
+// The home page, "Continue reading" and My books lead to the paragraph of a
+// book's reading place. A long one runs over several pages, so how much of it
+// was behind is kept too (reading-progress.ts).
+// How much of a paragraph is before the page, or above the top of the window
+function partRead(paragraph) {
+    const article = pagedArticle();
+    if (!article)
+        return 0;
+    if (pagedActive) {
+        const box = article.getBoundingClientRect();
+        const parts = [...paragraph.getClientRects()].filter((rect) => rect.width > 0);
+        const showing = parts.findIndex((rect) => rect.right > box.left && rect.left < box.right);
+        return showing > 0 ? showing / parts.length : 0;
+    }
+    const rect = paragraph.getBoundingClientRect();
+    return rect.height > 0 ? Math.min(0.99, Math.max(0, (readingBounds().top - rect.top) / rect.height)) : 0;
+}
+// The same for the paragraph a #fragment leads to, when it is where the
+// reader is in this book; 0 for any other
+function keptPart(target) {
+    const book = bookOfChapter(window.location.pathname);
+    const place = book ? readProgress()[book] : undefined;
+    return place && place.paragraph === target.id && samePath(place.chapter, window.location.pathname) ? place.through ?? 0 : 0;
+}
+// Scroll mode: after anything else that scrolls a page just shown
+function restoreScroll(place) {
+    window.requestAnimationFrame(() => {
+        const paragraph = document.getElementById(place.paragraph);
+        if (!paragraph || window.location.pathname !== place.path)
+            return;
+        // At the very start, leave the heading above the first paragraph showing
+        if (paragraph.id === "reader-paragraph-1" && place.offset > 0)
+            return;
+        window.scrollBy(0, paragraph.getBoundingClientRect().top - place.offset);
+    });
 }
 // ── Page turning ───────────────────────────────────────────────────────
 function chapterLink(rel) {
@@ -911,9 +984,15 @@ function activatePage(initial, openAtEnd = false) {
     pageAnchor = undefined;
     pageFraction = 0;
     currentPage = 0;
+    window.clearTimeout(placeTimer);
+    placeTimer = undefined;
+    placePath = window.location.pathname;
+    const place = savedPlace(); // read before this page stores its own
+    const target = fragmentTarget();
+    const part = target ? keptPart(target) : 0;
     if (wantsPaged()) {
         pagedActive = false; // a new chapter: lay it out from the start
-        enterPaged(true, openAtEnd);
+        enterPaged(true, openAtEnd, place);
         // The same slide as a page turn, in the direction of travel
         if (!initial)
             animatePageTurn(article, openAtEnd ? -1 : 1);
@@ -922,6 +1001,14 @@ function activatePage(initial, openAtEnd = false) {
         pagedActive = false;
         document.documentElement.dataset.readerPaged = "false";
         updateProgressBar();
+        if (place)
+            restoreScroll(place);
+        else if (target && part > 0) {
+            window.requestAnimationFrame(() => {
+                const rect = target.getBoundingClientRect();
+                window.scrollBy(0, rect.top + part * rect.height - readingBounds().top);
+            });
+        }
     }
 }
 // ── Public API ─────────────────────────────────────────────────────────
@@ -945,6 +1032,10 @@ function initializeReaderMode() {
         const detail = event.detail;
         activatePage(false, detail?.openAtEnd ?? false);
     });
+    // Scroll mode's place (page mode stores it as pages turn)
+    window.addEventListener("scroll", () => { if (!pagedActive)
+        schedulePlace(); }, { passive: true });
+    window.addEventListener("pagehide", savePlace);
     // The page box changes size with the window, the drawer and the toolbar
     if (article && typeof ResizeObserver === "function") {
         let pending = false;

@@ -19,7 +19,6 @@
 // read and every bookmark. Everything stays in this browser (localStorage), like the
 // reader Settings.
 "use strict";
-const PROGRESS_KEY = "literature.org.readingProgress";
 const BOOKMARKS_KEY = "literature.org.bookmarks";
 const PROGRESS_WORDS = 80; // characters of a paragraph kept as a cue
 const PROGRESS_LIMIT = 200; // books remembered; the oldest go first
@@ -153,7 +152,8 @@ function recordProgress() {
     const place = placeOf(paragraph);
     if (!reader || !paragraph || !place)
         return;
-    const key = placeAddress(place);
+    const through = Math.round(partRead(paragraph) * 1000) / 1000;
+    const key = `${placeAddress(place)} ${through}`;
     if (key === lastRecorded)
         return;
     lastRecorded = key;
@@ -162,6 +162,7 @@ function recordProgress() {
     const { index, count } = chapterPosition();
     pendingPlaces.set(place.book, {
         ...place,
+        through,
         percent: Math.round(((index + Math.max(0, within)) / count) * 100),
         chapterIndex: index,
         updated: new Date().toISOString(),

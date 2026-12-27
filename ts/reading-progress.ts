@@ -20,7 +20,6 @@
 // reader Settings.
 "use strict";
 
-const PROGRESS_KEY = "literature.org.readingProgress";
 const BOOKMARKS_KEY = "literature.org.bookmarks";
 const PROGRESS_WORDS = 80;      // characters of a paragraph kept as a cue
 const PROGRESS_LIMIT = 200;     // books remembered; the oldest go first
@@ -41,6 +40,7 @@ interface BookProgress extends BookPlace {
   percent: number;        // roughly how far through the book, 0 to 100
   chapterIndex?: number;  // for a bookmark made from it (not kept before 2026-11-29)
   updated: string;        // ISO date
+  through?: number;       // how much of the paragraph is behind, 0 to 1: a long one runs over several pages
 }
 
 interface Bookmark extends BookPlace {
@@ -192,7 +192,8 @@ function recordProgress(): void {
   const paragraph = reader?.visibleParagraph();
   const place = placeOf(paragraph);
   if (!reader || !paragraph || !place) return;
-  const key = placeAddress(place);
+  const through = Math.round(partRead(paragraph) * 1000) / 1000;
+  const key = `${placeAddress(place)} ${through}`;
   if (key === lastRecorded) return;
   lastRecorded = key;
 
@@ -201,6 +202,7 @@ function recordProgress(): void {
   const { index, count } = chapterPosition();
   pendingPlaces.set(place.book, {
     ...place,
+    through,
     percent: Math.round(((index + Math.max(0, within)) / count) * 100),
     chapterIndex: index,
     updated: new Date().toISOString(),

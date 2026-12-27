@@ -55,11 +55,6 @@ a {
 	color: inherit;
 }
 
-a:active,
-a:hover {
-	outline-width: 0;
-}
-
 b,
 strong {
 	font-weight: bolder;
