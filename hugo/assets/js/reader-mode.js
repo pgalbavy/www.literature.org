@@ -10,7 +10,7 @@
 "use strict";
 // ── Constants ──────────────────────────────────────────────────────────
 const OPEN_AT_END_KEY = "literature.org.openAtEnd";
-const FULLSCREEN_KEY = "literature.org.fullscreen"; // per tab, for a reload on a phone
+const FULLSCREEN_KEY = "literature.org.fullscreen"; // per tab; kept for good in the installed app
 const MARGIN_ZONE = 0.1; // fraction of the text width that turns the page on a click or tap
 const MARGIN_ZONE_MAX = 80; // px, so the zones stay narrow on wide screens
 const PAGE_TURN_MS = 180; // page-turn slide-and-fade duration
@@ -22,6 +22,7 @@ const SWIPE_DISTANCE = 50; // px
 const SWIPE_MAX_TIME = 800; // ms
 const WHEEL_THRESHOLD = 40; // accumulated wheel delta per page turn
 const WHEEL_COOLDOWN = 350; // ms between wheel page turns
+const RESUME_GRACE_MS = 1000; // ms after a return in which a lost full screen is the system's doing
 // ── State ──────────────────────────────────────────────────────────────
 let pagedActive = false;
 let currentPage = 0; // 0-based
@@ -779,9 +780,24 @@ function initializeInput(article) {
 // screen (F11 when the page does not catch it, or the browser's menu) gives
 // no event: it is noticed from the window filling the screen, and the layout
 // follows it in and out.
+//
+// The installed app keeps full screen until the reader leaves it: it is
+// remembered after the app is closed, and survives the system ending browser
+// full screen while the app is in the background. Browsers only allow full
+// screen from a tap, click or key, so the layout comes back at once and the
+// next of those asks again.
 let immersive = false;
 let leavingPage = false;
 let browserFullscreen = false; // the browser's own full screen, not the page's
+let installedApp = false; // running as the installed app, not in a tab
+let resumedAt = -Infinity; // when the app last came back into view
+function isInstalledApp() {
+    return navigator.standalone === true || // iPhone and iPad
+        ["standalone", "minimal-ui", "fullscreen"].some((mode) => window.matchMedia?.(`(display-mode: ${mode})`).matches);
+}
+function fullscreenStore() {
+    return installedApp ? localStorage : sessionStorage;
+}
 function fullscreenElement() {
     return document.fullscreenElement ?? document.webkitFullscreenElement ?? null;
 }
@@ -846,9 +862,9 @@ function setImmersive(on) {
     document.documentElement.dataset.readerFullscreen = String(on);
     try {
         if (on)
-            sessionStorage.setItem(FULLSCREEN_KEY, "true");
+            fullscreenStore().setItem(FULLSCREEN_KEY, "true");
         else
-            sessionStorage.removeItem(FULLSCREEN_KEY);
+            fullscreenStore().removeItem(FULLSCREEN_KEY);
     }
     catch (_) { /* noop */ }
     if (on && document.getElementById("sidebar")?.dataset.open === "true")
@@ -874,11 +890,31 @@ function toggleFullscreen() {
 function handleFullscreenChange() {
     if (fullscreenElement())
         setImmersive(true);
-    else if (!leavingPage && !browserFullscreen)
+    else if (!leavingPage && !browserFullscreen && !endedBySystem())
         setImmersive(false); // Esc or the browser's own exit
+}
+// In the installed app, full screen lost while the reader was elsewhere. The
+// event may only arrive once the app is back in view.
+function endedBySystem() {
+    return installedApp &&
+        (document.hidden || !document.hasFocus() || performance.now() - resumedAt < RESUME_GRACE_MS);
+}
+// Ask again for a full screen the installed app should be in, from a tap,
+// click or key. The full screen button and F11 do their own asking.
+function resumeFullscreen(event) {
+    if (!installedApp || !immersive || browserFullscreen)
+        return;
+    if (event.target instanceof Element && event.target.closest(".reader-fullscreen-toggle"))
+        return;
+    if (event instanceof KeyboardEvent &&
+        (event.key === "Escape" || event.key === "F11" || event.altKey || event.ctrlKey || event.metaKey))
+        return;
+    requestBrowserFullscreen();
 }
 // Follow the browser's own full screen in and out
 function checkBrowserFullscreen() {
+    if (installedApp && document.hidden)
+        return; // a minimised window measures nothing
     const now = inBrowserFullscreen();
     if (now === browserFullscreen)
         return;
@@ -912,6 +948,13 @@ function initializeFullscreen() {
     window.addEventListener("pageshow", () => { leavingPage = false; });
     window.matchMedia?.("(display-mode: fullscreen)").addEventListener?.("change", checkBrowserFullscreen);
     window.addEventListener("resize", checkBrowserFullscreen);
+    document.addEventListener("visibilitychange", () => {
+        if (!document.hidden)
+            resumedAt = performance.now();
+    });
+    // Captured, so that nothing on the page can stop them first
+    document.addEventListener("pointerup", resumeFullscreen, true);
+    document.addEventListener("keydown", resumeFullscreen, true);
     document.addEventListener("keydown", (event) => {
         if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey)
             return;
@@ -928,12 +971,13 @@ function initializeFullscreen() {
             exitFullscreen();
         }
     });
+    installedApp = isInstalledApp();
     let remembered = false;
     try {
-        remembered = sessionStorage.getItem(FULLSCREEN_KEY) === "true";
+        remembered = fullscreenStore().getItem(FULLSCREEN_KEY) === "true";
     }
     catch (_) { /* noop */ }
-    if (remembered && !fullscreenSupported())
+    if (remembered && (installedApp || !fullscreenSupported()))
         setImmersive(true);
     else if (remembered) {
         try {

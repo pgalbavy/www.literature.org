@@ -19,7 +19,7 @@ description: "A short guide to reading on literature.org: finding books, turning
   - tap or click in the margins, or swipe
   - <kbd>←</kbd> <kbd>→</kbd>, <kbd>Space</kbd>, <kbd>Page Up</kbd> / <kbd>Page Down</kbd>; <kbd>Home</kbd> / <kbd>End</kbd> for the first or last page
 - {{< icon "vertical_align_bottom" >}} **Scroll mode**: the whole chapter on one page
-- {{< icon "fullscreen" >}} **Full screen** shows only the text (or press <kbd>F11</kbd>; <kbd>Esc</kbd> to leave)
+- {{< icon "fullscreen" >}} **Full screen** shows only the text (or press <kbd>F11</kbd>; <kbd>Esc</kbd> to leave). The installed app stays in full screen, even after closing it, until you leave; after a return, your first tap hides the system bars again
 
 ## Reading settings
 
