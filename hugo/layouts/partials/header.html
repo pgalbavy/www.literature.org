@@ -7,6 +7,7 @@
     <button class="reader-drawer-close" type="button" title="Close navigation menu" aria-label="Close navigation menu">{{ partial "icon.html" (dict "Name" "close" "Class" "md-lit") }}</button>
     <nav id="sidebar-links" class="reader-bar-block" aria-label="Site navigation">
       <a class="reader-bar-item reader-button" href="/" aria-label="literature.org" title="literature.org">{{ partial "icon.html" (dict "Name" "home" "Class" "md-lit") }}<span class="reader-drawer-label">literature.org</span></a>
+      <a class="reader-bar-item reader-button reader-drawer-saved" href="/saved/" aria-label="My books" title="My books"{{ if eq .RelPermalink "/saved/" }} aria-current="page"{{ end }}>{{ partial "icon.html" (dict "Name" "local_library" "Class" "md-lit") }}<span class="reader-drawer-label">My books</span></a>
       <a class="reader-bar-item reader-button" href="/authors/" aria-label="Authors" title="Authors">{{ partial "icon.html" (dict "Name" "people" "Class" "md-lit") }}<span class="reader-drawer-label">Authors</span></a>
       {{ $parts := split (trim .RelPermalink "/") "/" }}
       {{ if and (eq .Section "authors") (ge (len $parts) 2) }}
@@ -32,13 +33,14 @@
       {{ if and (eq .Section "authors") (ge (len $parts) 4) }}
       <span class="reader-bar-item litleft reader-drawer-crumb" aria-label="{{ .Title }}" title="{{ .Title }}" aria-current="page">{{ partial "icon.html" (dict "Name" "format_list_numbered" "Class" "md-lit") }}<span class="reader-drawer-label">{{ .Title }}</span></span>
       {{ end }}
-      {{/* Bottom of the drawer, tools rather than places: Search and Saved
-           books, Share (which reader-settings.js inserts before Contact),
-           Contact, then the Reading Settings button it appends */}}
+      {{/* Bottom of the drawer: Search and Share (which reader-settings.js
+           inserts before the divider), then Reading Settings (which it
+           inserts before Help), Help and Contact last */}}
       {{/* Search and My books need scripts (ts/search.ts, ts/offline.ts,
            ts/reading-progress.ts) */}}
       <button class="reader-bar-item reader-button reader-search-toggle" type="button" aria-label="Search" title="Search (/)" aria-haspopup="dialog" aria-controls="reader-search">{{ partial "icon.html" (dict "Name" "search" "Class" "md-lit") }}<span class="reader-drawer-label">Search</span></button>
-      <a class="reader-bar-item reader-button reader-drawer-saved" href="/saved/" aria-label="My books" title="My books"{{ if eq .RelPermalink "/saved/" }} aria-current="page"{{ end }}>{{ partial "icon.html" (dict "Name" "local_library" "Class" "md-lit") }}<span class="reader-drawer-label">My books</span></a>
+      <hr class="reader-drawer-divider">
+      <a class="reader-bar-item reader-button reader-drawer-help" href="/help/" aria-label="Help" title="Help"{{ if eq .RelPermalink "/help/" }} aria-current="page"{{ end }}>{{ partial "icon.html" (dict "Name" "help_outline" "Class" "md-lit") }}<span class="reader-drawer-label">Help</span></a>
       <a class="reader-bar-item reader-button reader-drawer-contact" href="/contact/" aria-label="Contact literature.org" title="Contact literature.org"{{ if eq .RelPermalink "/contact/" }} aria-current="page"{{ end }}>{{ partial "icon.html" (dict "Name" "mail" "Class" "md-lit") }}<span class="reader-drawer-label">Contact</span></a>
     </nav>
 </div>

@@ -1010,6 +1010,34 @@ body > article:not(.reader-content) .icon.md-lit {
 }
 
 /* Checkboxes; the two-page one sits under Mode, in the control column */
+/* The version and update buttons, at the foot of Reading Settings */
+.reader-settings-version {
+	margin-top: 0.75rem;
+	border-top: 1px solid rgb(128 128 128 / 30%);
+}
+
+.reader-settings-version p {
+	margin: 0.5rem 0 0;
+}
+
+.reader-settings-version p:empty {
+	display: none;
+}
+
+.reader-settings-version button {
+	margin: 0 0.25rem 0.25rem 0;
+	padding: 0.4rem 0.75rem;
+	cursor: pointer;
+}
+
+.reader-release-dialog h3 {
+	text-transform: none;
+}
+
+.reader-release-dialog li {
+	margin-bottom: 0.4rem;
+}
+
 .reader-settings-check {
 	display: flex;
 	align-items: flex-start;
@@ -1685,15 +1713,23 @@ html[data-reader-navigation-open="true"] .reader-drawer-scrim {
 	font-size: var(--ui-icon);
 }
 
+.reader-drawer-divider {
+	flex: none;
+	width: 100%;
+	margin: 0.25rem 0;
+	border: 0;
+	border-top: 1px solid rgb(128 128 128 / 30%);
+}
+
 .reader-drawer-label {
 	overflow: hidden;
 	text-overflow: ellipsis;
 	white-space: nowrap;
 }
 
-/* The places (home, authors, the author, book and chapter) at the top of
-   the drawer; the tools (Search, Saved books, Share, Contact and Reading
-   Settings) together at the bottom */
+/* The places (home, My books, authors, the author, book and chapter) at the
+   top of the drawer; the tools together at the bottom: Search and Share,
+   then Reading Settings, Help and Contact */
 #sidebar-links .reader-search-toggle {
 	margin-top: auto;
 }
@@ -3126,7 +3162,7 @@ html[data-reader-fullscreen="true"] .reader-toolbar-actions > .reader-search-tog
 }
 
 /* Search and Saved books need the scripts */
-html:not(.js) :is(.reader-search-toggle, .reader-drawer-saved) {
+html:not(.js) :is(.reader-search-toggle, .reader-drawer-saved, .reader-drawer-divider) {
 	display: none !important;
 }
 

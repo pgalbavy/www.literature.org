@@ -401,6 +401,7 @@ function createDialog(): void {
     <p class="reader-settings-privacy">Saved only in this browser, never sent to literature.org. <a href="#" class="reader-settings-reset-link">Reset to defaults</a></p>
     <p class="reader-settings-status" role="status" aria-live="polite"></p>
   `;
+  addVersionControls(dialog);
   document.body.appendChild(dialog);
   readerStatus = dialog.querySelector<HTMLElement>(".reader-settings-status") ?? undefined;
   if (loadError) setStatus("Saved Settings could not be read. Defaults are being used.");
@@ -502,7 +503,7 @@ function addSettingsButton(drawer: HTMLElement): void {
   button.setAttribute("aria-label", "Reading Settings");
   button.innerHTML = `${iconMarkup("settings", "md-lit")}<span class="reader-drawer-label">Reading Settings</span>`;
   button.addEventListener("click", openSettings);
-  menu.appendChild(button);
+  menu.insertBefore(button, menu.querySelector(".reader-drawer-help"));
 }
 
 function openSettings(): void {
@@ -588,7 +589,7 @@ function shareTarget(): { label: string; chapter: boolean } {
   return { label: "Share this page", chapter: false };
 }
 
-// In the drawer, just above Contact, on every page but those of a book
+// In the drawer, under Search, on every page but those of a book
 // from the reader's own device (/local/, import.ts): they are only in this
 // browser, so a link to one would lead nowhere
 function initializeShareButton(drawer: HTMLElement): void {
@@ -607,9 +608,9 @@ function initializeShareButton(drawer: HTMLElement): void {
   statusEl.className = "reader-visually-hidden";
   statusEl.setAttribute("role", "status");
   statusEl.setAttribute("aria-live", "polite");
-  const contact = menu.querySelector(".reader-drawer-contact");
-  menu.insertBefore(button, contact);
-  menu.insertBefore(statusEl, contact);
+  const divider = menu.querySelector(".reader-drawer-divider");
+  menu.insertBefore(button, divider);
+  menu.insertBefore(statusEl, divider);
 
   button.addEventListener("click", () => {
     const destination = new URL(window.location.href);

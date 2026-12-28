@@ -151,7 +151,8 @@ function rememberScroll() {
 function navigate(href, options = {}) {
     const url = new URL(href, window.location.href);
     const openAtEnd = options.openAtEnd ?? false;
-    if (!loadableInPlace(url)) {
+    // A newer version of the site is waiting (updates.ts): a real load takes it
+    if (!loadableInPlace(url) || (updateWaiting && !samePage(url, shownPage))) {
         loadPageNormally(url, openAtEnd);
         return;
     }

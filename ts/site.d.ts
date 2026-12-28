@@ -72,3 +72,6 @@ interface LocalBookRecord {
   pages: string[];        // every address kept for it, pictures included
   size: number;           // bytes kept for it (not kept before 2026-12-01: my-books.ts adds it)
 }
+
+// From hugo/data/releases.json, written into the bundle (baseof.html)
+declare const SITE_RELEASES: { version: string; date: string; notes: string[] }[];

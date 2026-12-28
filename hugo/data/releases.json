@@ -1,0 +1,12 @@
+[
+  {
+    "version": "v2.1.0",
+    "date": "28 December 2026",
+    "notes": [
+      "The installed app now stays in full screen until you leave it, even after closing it.",
+      "After an update, this box says what changed.",
+      "Reading Settings shows the version, and can check for a newer one.",
+      "The menu has a link to Help, and a new order: My books is near the top."
+    ]
+  }
+]

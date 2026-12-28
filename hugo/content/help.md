@@ -7,7 +7,7 @@ description: "A short guide to reading on literature.org: finding books, turning
 
 ## Finding a book
 
-- {{< icon "menu" >}} **Menu**: home, authors, the book you are in, search, My books, and more
+- {{< icon "menu" >}} **Menu**: home, My books, authors, the book you are in, search, settings and this help
 - {{< icon "people" >}} **Authors**: sorted by surname, with an A–Z index
 - {{< icon "search" >}} **Search** authors, books and chapters (or press <kbd>/</kbd>)
 - {{< icon "info_outline" >}} **Information** about the author, book or chapter, with links to Wikipedia, Goodreads and Project Gutenberg
@@ -30,6 +30,7 @@ description: "A short guide to reading on literature.org: finding books, turning
 - **Width**: {{< icon "format_indent_decrease" >}} narrow, {{< icon "format_align_justify" >}} normal, {{< icon "format_indent_increase" >}} wide
 - **Mode**: page or scroll, and two pages side by side on wide screens
 - **Reopen my last reading place** when you come to the home page
+- **Check for updates**, and see **What’s new**, at the foot of the settings
 
 ## Your books
 
