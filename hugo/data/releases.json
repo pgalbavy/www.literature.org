@@ -1,5 +1,12 @@
 [
   {
+    "version": "v2.1.1",
+    "date": "28 December 2026",
+    "notes": [
+      "The box saying what changed now follows your text size and font, instead of being far too big."
+    ]
+  },
+  {
     "version": "v2.1.0",
     "date": "28 December 2026",
     "notes": [

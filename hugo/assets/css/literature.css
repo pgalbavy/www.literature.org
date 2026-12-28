@@ -817,8 +817,8 @@ button, input, select, textarea {
 	font-family: var(--reader-font-family, 'Open Sans', Karla, sans-serif);
 }
 
-.reader-settings-dialog:not(.reader-info-dialog),
-.reader-settings-dialog:not(.reader-info-dialog) :is(h1, h2, h3, h4, h5, h6, button, input, select, textarea) {
+.reader-settings-dialog:not(.reader-info-dialog, .reader-release-dialog),
+.reader-settings-dialog:not(.reader-info-dialog, .reader-release-dialog) :is(h1, h2, h3, h4, h5, h6, button, input, select, textarea) {
 	font-family: 'Open Sans', Karla, sans-serif;
 }
 
@@ -1030,12 +1030,28 @@ body > article:not(.reader-content) .icon.md-lit {
 	cursor: pointer;
 }
 
+/* The notice of what changed: a little smaller than the reader's text, and
+   following it (the site's rule for list items would make these far bigger) */
+.reader-release-dialog {
+	width: min(32em, calc(100vw - 2rem));
+	font-size: calc(var(--reader-font-size, 16pt) * 0.85);
+}
+
+.reader-release-dialog h2 {
+	font-size: 1.25em;
+}
+
 .reader-release-dialog h3 {
+	font-size: 0.8em;
 	text-transform: none;
 }
 
+.reader-release-dialog :is(li, .reader-button) {
+	font-size: 1em;
+}
+
 .reader-release-dialog li {
-	margin-bottom: 0.4rem;
+	margin-bottom: 0.4em;
 }
 
 .reader-settings-check {
