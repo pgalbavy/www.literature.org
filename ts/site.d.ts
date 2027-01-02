@@ -8,6 +8,7 @@ interface ReaderSettings {
   font: "open-sans" | "karla" | "literata" | "georgia" | "times" | "arial" | "verdana" | "opendyslexic";
   size: number;
   theme: "light" | "dark" | "system";
+  lineSpacing: "normal" | "medium" | "double";
   resumeLastLocation: boolean;
   mode: "scroll" | "page";
   bookMode: boolean;

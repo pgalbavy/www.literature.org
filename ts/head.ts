@@ -19,11 +19,12 @@
     document.head.appendChild(link);
   };
 
-  // The reader's font, theme and text size cover the whole page, so set them
+  // The reader's font, theme, text size and line spacing change the page, so set
+  // them
   // now; reader-settings.js checks and applies all Settings later
   try {
     const saved = JSON.parse(localStorage.getItem("literature.org.readerSettings") || "{}") || {};
-    for (const key of ["font", "theme"]) {
+    for (const key of ["font", "theme", "lineSpacing"]) {
       const value = saved[key];
       if (typeof value === "string" && /^[a-z-]+$/.test(value)) {
         root.dataset["reader" + key.charAt(0).toUpperCase() + key.slice(1)] = value;

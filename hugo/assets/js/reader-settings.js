@@ -24,6 +24,7 @@ const DEFAULTS = {
     width: "normal",
     font: "open-sans",
     size: 16,
+    lineSpacing: "normal",
     theme: "system",
     resumeLastLocation: true,
     mode: "page",
@@ -35,6 +36,7 @@ const ALLOWED = {
     width: ["narrow", "normal", "wide"],
     font: ["open-sans", "karla", "literata", "georgia", "times", "arial", "verdana", "opendyslexic"],
     theme: ["light", "dark", "system"],
+    lineSpacing: ["normal", "medium", "double"],
     mode: ["scroll", "page"],
 };
 // The font choices in Settings. Each entry is styled in its own face, which
@@ -86,6 +88,7 @@ function applySettings() {
     root.dataset.readerFont = readerSettings.font;
     root.dataset.readerSize = String(readerSettings.size);
     root.dataset.readerTheme = readerSettings.theme;
+    root.dataset.readerLineSpacing = readerSettings.lineSpacing;
     root.dataset.readerMode = readerSettings.mode;
     root.dataset.readerBookmode = String(readerSettings.bookMode);
     root.dataset.readerLetterKeys = String(readerSettings.letterKeys);
@@ -373,6 +376,11 @@ function createDialog() {
         ["narrow", "format_indent_decrease", "Narrow"],
         ["normal", "format_align_justify", "Normal"],
         ["wide", "format_indent_increase", "Wide"],
+    ])}
+      ${segmented("lineSpacing", "Line spacing", [
+        ["normal", "line_spacing_normal", "Normal"],
+        ["medium", "line_spacing_medium", "Medium"],
+        ["double", "line_spacing_double", "Double"],
     ])}
       ${segmented("mode", "Mode", [
         ["page", "import_contacts", "Page"],

@@ -28,6 +28,7 @@ description: "A short guide to reading on literature.org: finding books, turning
 - **Font** and **text size** (or pinch, or <kbd>Ctrl</kbd> + mouse wheel)
 - **Theme**: {{< icon "wb_sunny" >}} light, {{< icon "brightness_3" >}} dark, {{< icon "brightness_auto" >}} as your device
 - **Width**: {{< icon "format_indent_decrease" >}} narrow, {{< icon "format_align_justify" >}} normal, {{< icon "format_indent_increase" >}} wide
+- **Line spacing** in chapters: {{< icon "line_spacing_normal" >}} normal, {{< icon "line_spacing_medium" >}} medium, {{< icon "line_spacing_double" >}} double
 - **Mode**: page or scroll, and two pages side by side on wide screens
 - **Reopen my last reading place** when you come to the home page
 - **Check for updates**, and see **What’s new**, at the foot of the settings

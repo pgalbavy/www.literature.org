@@ -776,6 +776,16 @@ article .reader-bar-item.litleft {
 	max-width: 90ch;
 }
 
+/* The reader's line spacing, on reading pages only: chapters, including those
+   of books from the reader's own files. Normal is the site's 1.5 (base.css) */
+:root[data-reader-line-spacing="medium"] article.reader-content:has(> .reader-chapter-title) {
+	line-height: 1.85;
+}
+
+:root[data-reader-line-spacing="double"] article.reader-content:has(> .reader-chapter-title) {
+	line-height: 2.3;
+}
+
 /* The reader's chosen font, for all text on every page: the book, menus,
    lists, headings and the Info dialog. Reading Settings keeps the site
    font, so its controls stay familiar whatever is chosen. */
